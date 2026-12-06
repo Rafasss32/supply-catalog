@@ -1,4 +1,4 @@
-// Чистые функции каталога: разбор CSV из таблицы, сборка товаров, фильтры, текст заявки.
+// Чистые функции каталога: разбор CSV из таблицы, сборка товаров, фильтры, подсказка по размеру, текст заявки.
 // Без DOM — проверяются тестами в tests/catalog.test.mjs.
 
 export const REQUIRED_COLUMNS = ['id', 'название', 'бренд', 'категория', 'размер', 'цена', 'остаток', 'фото'];
@@ -43,7 +43,9 @@ export function rowsToItems(rows) {
     items.push({
       id: get('id'), name: get('название'), brand: get('бренд'), category: get('категория'),
       size: get('размер'), price, stock,
-      photos: get('фото').split(/\s+/).filter(Boolean),
+      // Необязательные колонки в конце таблицы: нет колонки — как раньше.
+      photos: (get('фото_приложение') || get('фото')).split(/\s+/).filter(Boolean),
+      hit: get('хит').toLowerCase() === 'да',
     });
   });
   return { items, errors };
@@ -56,10 +58,11 @@ export function buildProducts(items) {
     if (it.stock <= 0) continue;
     const key = `${it.brand}|${it.name}`;
     if (!map.has(key)) {
-      map.set(key, { key, name: it.name, brand: it.brand, category: it.category, photos: it.photos, variants: [] });
+      map.set(key, { key, name: it.name, brand: it.brand, category: it.category, photos: it.photos, hit: false, variants: [] });
     }
     const p = map.get(key);
     if (!p.photos.length && it.photos.length) p.photos = it.photos;
+    if (it.hit) p.hit = true;
     p.variants.push({ id: it.id, size: it.size, price: it.price, stock: it.stock });
   }
   const products = [...map.values()];
@@ -110,6 +113,28 @@ export function sizeGroups(products, { category = '', brands = new Set(), sizes 
   }
   return Object.entries(groups).filter(([, list]) => list.length)
     .map(([label, list]) => ({ label, sizes: list.sort((a, b) => sizeOrder(a.size) - sizeOrder(b.size)) }));
+}
+
+// Общие таблицы размеров. Обувь — длина стопы по EU; одежда — обхват груди и российский размер.
+// Таблицу выбирает сам товар: числовые размеры — обувь, буквенные — одежда; иначе подсказки нет.
+const SHOE_TABLE = [['39', '24,5'], ['40', '25'], ['40.5', '25,5'], ['41', '26'], ['42', '26,5'], ['42.5', '27'],
+  ['43', '27,5'], ['44', '28'], ['44.5', '28,5'], ['45', '29'], ['46', '30']];
+const CLOTHES_TABLE = [['XS', '42', '84–88'], ['S', '44–46', '88–92'], ['M', '48', '94–98'], ['L', '50', '98–102'],
+  ['XL', '52', '102–106'], ['XXL', '54', '106–110']];
+
+export function sizeHint(product) {
+  const orders = product.variants.map(v => sizeOrder(v.size));
+  const norm = size => size.toUpperCase().replace(/\s*EU$/, '').replace(',', '.').trim();
+  const have = new Set(product.variants.map(v => norm(v.size)));
+  if (orders.every(o => o >= 100 && o < 1000)) {
+    return { head: ['EU', 'Стопа, см'], rows: SHOE_TABLE.map(r => ({ cells: r, have: have.has(r[0]) })),
+      note: 'Измерьте стопу от пятки до большого пальца и возьмите размер, где длина такая же или чуть больше.' };
+  }
+  if (orders.every(o => o < 100)) {
+    return { head: ['Размер', 'RU', 'Грудь, см'], rows: CLOTHES_TABLE.map(r => ({ cells: r, have: have.has(r[0]) })),
+      note: 'Обхват груди — по самой широкой части. Между двумя размерами — берите больший.' };
+  }
+  return null;
 }
 
 export function formatPrice(n) {

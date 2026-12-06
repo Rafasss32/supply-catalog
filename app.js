@@ -1,7 +1,9 @@
 import { CONFIG } from './config.js?v=20261113012556';
 import {
-  parseCSV, rowsToItems, buildProducts, categories, filterProducts, sizeGroups, formatPrice, orderText,
+  parseCSV, rowsToItems, buildProducts, categories, filterProducts, sizeGroups, formatPrice, orderText, sizeHint,
 } from './catalog.js?v=20261113012556';
+import { call, ordersEnabled, stubCatalogRows } from './api.js?v=20261113012556';
+import { infoHtml } from './info.js?v=20261113012556';
 
 const tg = window.Telegram?.WebApp;
 const inTelegram = Boolean(tg?.initData);
@@ -16,6 +18,10 @@ let selectedSize = null;
 let cart = loadCart();
 let bottomAction = null;
 let sheetOpen = false;  // шторка фильтров на экране списка
+let hintOpen = false;   // подсказка по размеру на экране товара
+let cartNote = '';      // комментарий к заявке
+let cartError = '';     // ошибка последней отправки заявки
+let sending = false;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const img = name => /^https?:\/\//.test(name) ? name : `${CONFIG.imgBase}${name}?v=${CONFIG.version}`;
@@ -43,7 +49,9 @@ function toast(text) {
   setTimeout(() => el.remove(), 2200);
 }
 
-function go(view) { stack.push(view); selectedSize = null; sheetOpen = false; render(); window.scrollTo(0, 0); }
+function go(view) {
+  stack.push(view); selectedSize = null; sheetOpen = false; hintOpen = false; cartError = ''; render(); window.scrollTo(0, 0);
+}
 function back() {
   if (sheetOpen) { sheetOpen = false; render(); return; }
   if (stack.length > 1) { stack.pop(); render(); window.scrollTo(0, 0); } }
@@ -84,19 +92,41 @@ const CAT_ICONS = {
     + 'a2 2 0 0 0-1.2-1.6l-3.9-1.5"/><path d="M8.5 4.5a3.5 3.5 0 0 1 7 0V7a3.5 3.5 0 0 1-7 0z"/>'
     + '<path d="M10.5 10.5v2M13.5 10.5v2M9 17.5h6"/>'),
 };
+// Мои заказы и условия — Lucide package, info; линейка размеров — Lucide ruler (ISC).
+const ORDERS_ICON = svg('<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4'
+  + 'A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/>'
+  + '<path d="m7.5 4.27 9 5.15"/>');
+const INFO_ICON = svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>');
+const RULER_ICON = svg('<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4'
+  + 'l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/>'
+  + '<path d="m17.5 15.5 2-2"/>');
+
+const card = p => `<button class="card" data-act="product" data-key="${esc(p.key)}">
+    <div class="ph">${photo(p)}</div><div class="name">${esc(p.name)}</div>
+    <div class="sizes">Размеры: ${p.variants.map(v => esc(v.size)).join(' / ')}</div>
+    <div class="price">${formatPrice(p.minPrice)}</div></button>`;
+
+function openChannel() {
+  if (inTelegram) tg.openTelegramLink(CONFIG.channelDirectUrl); else window.open(CONFIG.channelDirectUrl, '_blank');
+}
 
 function viewHome() {
   const cats = categories(products);
   const face = name => CAT_ICONS[name.toLowerCase()] || esc(name.toUpperCase());
   const tile = c => `<button class="tile all cat" data-act="cat" data-cat="${esc(c.name)}">${face(c.name)}
       <span class="cnt">${c.count}</span><span class="lbl">${esc(c.name)}</span></button>`;
+  const hits = products.filter(p => p.hit);
   $app.innerHTML = `${topbar('Поиск по названию или бренду')}
     <div class="banner"><b>Всё в наличии на складе в Махачкале</b>
       <span>Под заказ доступны любые вещи — напишите нам в сообщения канала</span></div>
+    <div class="links">
+      ${ordersEnabled() ? `<button class="link-tile" data-act="mine">${ORDERS_ICON}Мои заказы</button>` : ''}
+      <button class="link-tile" data-act="info">${INFO_ICON}Как это работает</button></div>
     <div class="tiles">
       <button class="tile all" data-act="cat" data-cat="">NEW<span class="cnt">${products.length}</span><span class="lbl">Новинки</span></button>
       ${cats.map(tile).join('')}
-    </div>`;
+    </div>
+    ${hits.length ? `<div class="head"><b>Популярное</b></div><div class="grid">${hits.map(card).join('')}</div>` : ''}`;
   cartBottom();
 }
 
@@ -109,10 +139,6 @@ function viewList({ category }) {
   const chip = (kind, value, set) => `<button class="chip ${set.has(value) ? 'on' : ''}" data-act="${kind}" data-val="${esc(value)}">${esc(value)}</button>`;
   const sizeChip = ({ size, label, count }) => `<button class="chip ${filters.sizes.has(size) ? 'on' : ''}" data-act="size"
       data-val="${esc(size)}">${esc(label)}<span class="n">${count}</span></button>`;
-  const card = p => `<button class="card" data-act="product" data-key="${esc(p.key)}">
-      <div class="ph">${photo(p)}</div><div class="name">${esc(p.name)}</div>
-      <div class="sizes">Размеры: ${p.variants.map(v => esc(v.size)).join(' / ')}</div>
-      <div class="price">${formatPrice(p.minPrice)}</div></button>`;
   const brandBlock = brands.length > 1 || filters.brands.size
     ? `<div class="chips-label">Бренд</div><div class="chips wrap">${brands.map(b => chip('brand', b, filters.brands)).join('')}</div>` : '';
   const sizeBlock = sizeCount > 1 || filters.sizes.size ? groups.map(g => `<div class="chips-label">${groups.length > 1 ? `Размер · ${g.label}` : 'Размер'}</div>
@@ -143,7 +169,7 @@ function viewProduct({ key }) {
     <div class="box"><div class="p">${formatPrice(v ? v.price : p.minPrice)}</div></div>
     <div class="box"><h3>Размер в наличии</h3><div class="sizes-row">
       ${p.variants.map(x => `<button class="sz ${x.id === selectedSize ? 'on' : ''}" data-act="pick" data-id="${esc(x.id)}">${esc(x.size)}${x.stock === 1 ? '<span class="left">1 шт</span>' : ''}</button>`).join('')}
-    </div></div>`;
+    </div>${sizeHintHtml(p)}</div>`;
   const gal = $app.querySelector('[data-gallery]');
   gal?.addEventListener('scroll', () => {
     const i = Math.round(gal.scrollLeft / gal.clientWidth);
@@ -167,10 +193,116 @@ function viewCart() {
       <div class="info"><div class="n">${esc(p.name)}</div><div class="s">Размер ${esc(v.size)}</div><div class="pr">${formatPrice(v.price)}</div></div>
       <button class="del" data-act="del" data-id="${esc(v.id)}" aria-label="Убрать">✕</button></div>`).join('')}
     <div class="total"><span>Итого</span><b>${formatPrice(cartTotal())}</b></div>
-    <div class="note">Оплаты в приложении нет. Менеджер подтвердит наличие и договорится об оплате и доставке.</div>`;
-  setBottom(`Оформить заявку · ${formatPrice(cartTotal())}`, () => {
-    go({ v: 'done', text: orderText(lines.map(({ p, v }) => ({ name: p.name, size: v.size, price: v.price }))) });
+    ${ordersEnabled() ? `<textarea class="cart-note" rows="2" maxlength="500" data-act="note"
+      placeholder="Комментарий к заявке, если нужно">${esc(cartNote)}</textarea>` : ''}
+    ${cartError ? `<div class="error">Не удалось отправить заявку: ${esc(cartError)}.
+      Попробуйте ещё раз или напишите нам в сообщения канала.</div>` : ''}
+    <div class="note">Оплаты в приложении нет. Менеджер подтвердит наличие и договорится об оплате и доставке.</div>
+    ${ordersEnabled() ? '<button class="link-btn" data-act="channel">Или написать в сообщения канала</button>' : ''}`;
+  const toChannel = () => go({ v: 'done', text: orderText(lines.map(({ p, v }) => ({ name: p.name, size: v.size, price: v.price }))) });
+  if (sending) setBottom('Отправляем заявку…', null, true);
+  else setBottom(`Оформить заявку · ${formatPrice(cartTotal())}`, ordersEnabled() ? () => submitOrder(lines) : toChannel);
+}
+
+// Бот может написать покупателю, только если тот разрешил. Спрашиваем перед заявкой, пока не разрешит;
+// вне Telegram или в старом клиенте без requestWriteAccess — пропускаем.
+function askWriteAccess() {
+  if (localStorage.getItem('writeAccess') === 'yes') return Promise.resolve();
+  if (!inTelegram || typeof tg.requestWriteAccess !== 'function' || !tg.isVersionAtLeast?.('6.9')) return Promise.resolve();
+  return new Promise(resolve => {
+    try {
+      tg.requestWriteAccess(granted => { if (granted) localStorage.setItem('writeAccess', 'yes'); resolve(); });
+    } catch (err) { console.error('requestWriteAccess:', err); resolve(); }
   });
+}
+
+async function submitOrder(lines) {
+  if (sending) return;
+  sending = true; cartError = ''; render();
+  try {
+    await askWriteAccess();
+    const order = await call('order.create', { items: lines.map(({ v }) => ({ id: v.id, size: v.size })), note: cartNote.trim() });
+    cart = []; saveCart(); cartNote = '';
+    tg?.HapticFeedback?.notificationOccurred('success');
+    stack = [{ v: 'home' }, { v: 'sent', order }];
+  } catch (err) {
+    console.error(err);
+    cartError = err.message;
+  } finally {
+    sending = false; render(); window.scrollTo(0, 0);
+  }
+}
+
+function sizeHintHtml(p) {
+  const hint = sizeHint(p);
+  if (!hint) return '';
+  const table = `<table class="size-table"><tr>${hint.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>
+    ${hint.rows.map(r => `<tr class="${r.have ? 'have' : ''}">${r.cells.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>
+    <p>${esc(hint.note)}</p><p class="muted">Цветом — размеры в наличии. У брендов размеры бывают разными: сомневаетесь — напишите нам.</p>`;
+  return `<button class="hint-btn ${hintOpen ? 'on' : ''}" data-act="hint">${RULER_ICON}Как выбрать размер</button>
+    ${hintOpen ? `<div class="hint">${table}</div>` : ''}`;
+}
+
+function viewSent({ order }) {
+  $app.innerHTML = `<div class="done"><div class="ok">${CHECK_ICON}</div><h2>Заявка отправлена</h2>
+    ${order?.номер ? `<div class="copied">Заказ № ${esc(order.номер)}</div>` : ''}
+    <p class="sent-text">Менеджер напишет вам в Telegram в течение часа (с&nbsp;10:00 до&nbsp;22:00), подтвердит наличие
+      и договорится об оплате и доставке.</p>
+    <button class="link-btn" data-act="home">Вернуться в каталог</button></div>`;
+  setBottom('Мои заказы', () => go({ v: 'mine' }));
+}
+
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const formatDate = s => { const d = new Date(s); return Number.isNaN(d.getTime()) ? String(s) : `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+// Что значит статус для покупателя: [заказ под заказ, заказ со склада].
+const STATUS_HINT = {
+  'Новая': ['Менеджер скоро напишет вам', 'Менеджер скоро напишет вам'],
+  'Подтверждена': ['Ждём оплату', 'Ждём оплату'],
+  'Оплачена': ['Выкупаем вещь', 'Готовим вещь к выдаче'],
+  'Выкуплена': ['Вещь выкуплена, скоро отправим', 'Вещь выкуплена, скоро отправим'],
+  'В пути': ['Едет в Махачкалу', 'Везём вам'],
+  'В Махачкале': ['Приехал, договоримся о выдаче', 'Приехал, договоримся о выдаче'],
+  'Выдана': ['Вы получили заказ', 'Вы получили заказ'],
+  'Отменена': ['Заказ отменён', 'Заказ отменён'],
+};
+
+function orderCard(o) {
+  const items = Array.isArray(o.вещи) ? o.вещи : [];
+  const price = Number(o.цена) > 0 ? Number(o.цена) : items.reduce((s, it) => s + (Number(it.цена) || 0), 0);
+  const hint = STATUS_HINT[o.статус]?.[o.тип === 'склад' ? 1 : 0];
+  const tone = o.статус === 'Отменена' ? 'off' : o.статус === 'Выдана' ? 'ok' : '';
+  return `<div class="order"><div class="order-top"><b>Заказ № ${esc(o.номер)}</b><span class="st ${tone}">${esc(o.статус)}</span></div>
+    <div class="muted">${esc(formatDate(o.дата))}${o.тип === 'склад' ? ' · со склада' : o.тип === 'заказ' ? ' · под заказ' : ''}</div>
+    <ul>${items.map(it => `<li>${esc(it.название || it.id)}${it.размер ? `, размер ${esc(it.размер)}` : ''}</li>`).join('')}</ul>
+    <div class="order-foot"><span>${esc(hint || '')}</span>${price ? `<b>${formatPrice(price)}</b>` : ''}</div></div>`;
+}
+
+function viewMine(view) {
+  cartBottom();
+  const head = `${backLink()}<div class="head"><b>Мои заказы</b></div>`;
+  if (view.error) {
+    $app.innerHTML = `${head}<div class="state">Не удалось загрузить заказы<br><span class="muted">${esc(view.error)}</span><br>
+      <button class="retry" data-act="mine-retry">Попробовать ещё раз</button></div>`;
+    return;
+  }
+  if (!view.orders) {
+    $app.innerHTML = `${head}<div class="state">Загружаем заказы…</div>`;
+    if (!view.loading) {
+      view.loading = true;
+      call('orders.mine').then(list => { view.orders = list; }).catch(err => { console.error(err); view.error = err.message; })
+        .finally(() => { view.loading = false; if (stack[stack.length - 1] === view) render(); });
+    }
+    return;
+  }
+  $app.innerHTML = view.orders.length ? `${head}${view.orders.map(orderCard).join('')}`
+    : `${head}<div class="state">Заказов пока нет<br><span class="muted">Оформите заявку из корзины — она появится здесь.</span><br>
+      <button class="retry" data-act="home">В каталог</button></div>`;
+}
+
+function viewInfo() {
+  $app.innerHTML = `${backLink()}${infoHtml(esc)}
+    <button class="link-btn" data-act="open-channel">Написать в сообщения канала</button>`;
+  cartBottom();
 }
 
 async function copy(text, textarea) {
@@ -200,7 +332,8 @@ function viewDone({ text }) {
 function render() {
   const view = stack[stack.length - 1];
   if (inTelegram) stack.length > 1 ? tg.BackButton.show() : tg.BackButton.hide();
-  ({ home: viewHome, list: viewList, product: viewProduct, cart: viewCart, done: viewDone })[view.v](view);
+  ({ home: viewHome, list: viewList, product: viewProduct, cart: viewCart, done: viewDone,
+    sent: viewSent, mine: viewMine, info: viewInfo })[view.v](view);
 }
 
 $app.addEventListener('click', e => {
@@ -216,6 +349,16 @@ $app.addEventListener('click', e => {
   else if (act === 'filters') { sheetOpen = true; render(); }
   else if (act === 'close-sheet') { sheetOpen = false; render(); }
   else if (act === 'reset') { filters.brands.clear(); filters.sizes.clear(); render(); }
+  else if (act === 'mine') go({ v: 'mine' });
+  else if (act === 'mine-retry') { stack[stack.length - 1] = { v: 'mine' }; render(); }
+  else if (act === 'info') go({ v: 'info' });
+  else if (act === 'home') { stack = [{ v: 'home' }]; render(); window.scrollTo(0, 0); }
+  else if (act === 'hint') { hintOpen = !hintOpen; render(); }
+  else if (act === 'channel') {
+    const lines = cartLines();
+    go({ v: 'done', text: orderText(lines.map(({ p, v }) => ({ name: p.name, size: v.size, price: v.price }))) });
+  }
+  else if (act === 'open-channel') openChannel();
   else if (act === 'brand' || act === 'size') {
     const set = act === 'brand' ? filters.brands : filters.sizes;
     set.has(el.dataset.val) ? set.delete(el.dataset.val) : set.add(el.dataset.val);
@@ -223,6 +366,7 @@ $app.addEventListener('click', e => {
   }
 });
 $app.addEventListener('input', e => {
+  if (e.target.dataset.act === 'note') { cartNote = e.target.value; return; }
   if (e.target.dataset.act !== 'search') return;
   filters.query = e.target.value;
   const view = stack[stack.length - 1];
@@ -237,7 +381,7 @@ async function load() {
   try {
     const res = await fetch(CONFIG.sheetCsvUrl, { cache: 'no-store' });
     if (!res.ok) throw new Error(`таблица ответила ${res.status}`);
-    const { items, errors } = rowsToItems(parseCSV(await res.text()));
+    const { items, errors } = rowsToItems(stubCatalogRows(parseCSV(await res.text())));
     if (errors.length) console.error('Строки таблицы пропущены:', errors);
     products = buildProducts(items);
     const before = cart.length;

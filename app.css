@@ -155,3 +155,46 @@ body.no-scroll { overflow: hidden; }
 .copy-btn { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border-radius: 10px; color: var(--accent);
   display: flex; align-items: center; justify-content: center; }
 .copy-btn svg { width: 20px; height: 20px; }
+
+/* Главная: «Мои заказы» и «Как это работает» под баннером */
+.links { display: flex; gap: 10px; margin-top: 12px; }
+.link-tile { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border-radius: 12px;
+  background: var(--secondary-bg); font-size: 14px; font-weight: 600; }
+.link-tile svg { width: 19px; height: 19px; color: var(--accent); flex-shrink: 0; }
+.tiles + .head { margin-top: 22px; }
+
+/* Карточка товара: подсказка по размеру */
+.hint-btn { display: flex; align-items: center; gap: 6px; margin-top: 12px; color: var(--link); font-size: 14px; font-weight: 600; }
+.hint-btn svg { width: 17px; height: 17px; }
+.hint { margin-top: 10px; }
+.size-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--bg); border-radius: 10px; overflow: hidden; }
+.size-table th { text-align: left; font-weight: 600; color: var(--hint); padding: 7px 10px; }
+.size-table td { padding: 6px 10px; border-top: 1px solid var(--secondary-bg); }
+.size-table tr.have td { color: var(--accent); font-weight: 700; }
+.hint p { font-size: 13px; line-height: 1.45; margin-top: 8px; }
+
+/* Корзина: комментарий, ошибка отправки, путь через сообщения канала */
+.cart-note { width: 100%; margin-top: 16px; border: 0; border-radius: 12px; padding: 10px 12px; background: var(--secondary-bg);
+  color: var(--text); font-family: inherit; font-size: 14px; line-height: 1.4; resize: none; outline: none; }
+.cart-note::placeholder { color: var(--hint); }
+.error { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45;
+  background: color-mix(in srgb, #d93b3b 10%, transparent); color: #c22f2f; }
+.done .sent-text { margin-top: 14px; }
+
+/* Мои заказы */
+.order { background: var(--secondary-bg); border-radius: var(--radius); padding: 12px 14px; margin-top: 10px; }
+.order-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.order-top b { font-size: 16px; }
+.st { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.st.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+.st.off { background: color-mix(in srgb, var(--hint) 18%, transparent); color: var(--hint); }
+.order .muted { margin-top: 3px; }
+.order ul { list-style: none; margin-top: 8px; font-size: 14px; line-height: 1.35; display: grid; gap: 4px; }
+.order-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--hint); }
+.order-foot b { font-size: 15px; color: var(--text); }
+
+/* Как это работает */
+.box.info h3 { margin-bottom: 6px; }
+.box.info p { font-size: 14px; line-height: 1.45; }
+.box.info p + p { margin-top: 6px; }
