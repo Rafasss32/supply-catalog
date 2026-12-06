@@ -4,6 +4,7 @@ import {
 } from './catalog.js?v=20261113012556';
 import { call, ordersEnabled, stubCatalogRows } from './api.js?v=20261113012556';
 import { infoHtml } from './info.js?v=20261113012556';
+import { createAdmin } from './admin.js?v=20261113012556';
 
 const tg = window.Telegram?.WebApp;
 const inTelegram = Boolean(tg?.initData);
@@ -22,6 +23,7 @@ let hintOpen = false;   // подсказка по размеру на экра�
 let cartNote = '';      // комментарий к заявке
 let cartError = '';     // ошибка последней отправки заявки
 let sending = false;
+let catalogLoaded = false; // главную можно перерисовать (ответ `me`), только когда каталог уже есть
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const img = name => /^https?:\/\//.test(name) ? name : `${CONFIG.imgBase}${name}?v=${CONFIG.version}`;
@@ -122,6 +124,7 @@ function viewHome() {
     <div class="links">
       ${ordersEnabled() ? `<button class="link-tile" data-act="mine">${ORDERS_ICON}Мои заказы</button>` : ''}
       <button class="link-tile" data-act="info">${INFO_ICON}Как это работает</button></div>
+    ${admin.entryHtml()}
     <div class="tiles">
       <button class="tile all" data-act="cat" data-cat="">NEW<span class="cnt">${products.length}</span><span class="lbl">Новинки</span></button>
       ${cats.map(tile).join('')}
@@ -329,17 +332,28 @@ function viewDone({ text }) {
   });
 }
 
+// Админка (admin.js): экраны adm, admOrder, admNew, admPicks; плитка на главной — только владельцу и менеджеру.
+const admin = createAdmin({
+  $app, esc, go, render, setBottom, formatPrice, formatDate, toast, backLink,
+  top: () => stack[stack.length - 1],
+  ready: () => catalogLoaded,
+  products: () => products,
+  replaceTop: view => { stack[stack.length - 1] = view; render(); window.scrollTo(0, 0); },
+  openLink: url => (inTelegram ? tg.openLink(url) : window.open(url, '_blank')),
+});
+
 function render() {
   const view = stack[stack.length - 1];
   if (inTelegram) stack.length > 1 ? tg.BackButton.show() : tg.BackButton.hide();
   ({ home: viewHome, list: viewList, product: viewProduct, cart: viewCart, done: viewDone,
-    sent: viewSent, mine: viewMine, info: viewInfo })[view.v](view);
+    sent: viewSent, mine: viewMine, info: viewInfo, ...admin.views })[view.v](view);
 }
 
 $app.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const { act } = el.dataset;
+  if (admin.onClick(act, el)) return;
   if (act === 'back') back();
   else if (act === 'cart') go({ v: 'cart' });
   else if (act === 'cat') { filters.brands.clear(); filters.sizes.clear(); go({ v: 'list', category: el.dataset.cat }); }
@@ -366,6 +380,7 @@ $app.addEventListener('click', e => {
   }
 });
 $app.addEventListener('input', e => {
+  if (admin.onInput(e)) return;
   if (e.target.dataset.act === 'note') { cartNote = e.target.value; return; }
   if (e.target.dataset.act !== 'search') return;
   filters.query = e.target.value;
@@ -378,12 +393,14 @@ $app.addEventListener('input', e => {
 
 async function load() {
   $app.innerHTML = '<div class="state">Загружаем каталог…</div>';
+  admin.loadRole();
   try {
     const res = await fetch(CONFIG.sheetCsvUrl, { cache: 'no-store' });
     if (!res.ok) throw new Error(`таблица ответила ${res.status}`);
     const { items, errors } = rowsToItems(stubCatalogRows(parseCSV(await res.text())));
     if (errors.length) console.error('Строки таблицы пропущены:', errors);
     products = buildProducts(items);
+    catalogLoaded = true;
     const before = cart.length;
     cart = cart.filter(id => findVariant(id));
     if (cart.length !== before) { saveCart(); toast('Часть товаров из корзины уже продана'); }
