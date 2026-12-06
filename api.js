@@ -46,7 +46,7 @@ async function stubCall(action, params) {
     if (!params.items?.length) throw new Error('Пустая заявка');
     return { номер: 13, дата: new Date().toISOString(), тип: 'склад', статус: 'Новая', вещи: params.items };
   }
-  if (action === 'me') return { role: STUB_ROLE };
+  if (action === 'me') return { role: STUB_ROLE, name: STUB_ROLE ? 'Safar' : null };
   if (action.startsWith('admin.')) {
     if (!STUB_ROLE || (action.startsWith('admin.pick') && STUB_ROLE !== 'владелец')) throw new Error(`action ${action} is not allowed`);
     return stubAdmin(action, params);

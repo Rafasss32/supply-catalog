@@ -1,6 +1,6 @@
 // Админка: вход по `me`, «Заказы», «Карточка заказа», «Новый заказ», «Подбор» (только владелец).
 // Действия сервера — orders/README.md в репозитории SUPPLY. Ошибки сервера (по-английски) показываем по-русски.
-import { call, ordersEnabled, stubMode } from './api.js?v=20261113012556';
+import { call, ordersEnabled } from './api.js?v=20261113012556';
 
 const STATUSES = ['Новая', 'Подтверждена', 'Оплачена', 'Выкуплена', 'В пути', 'В Махачкале', 'Выдана', 'Отменена'];
 const VOTES = [['да', 'Да'], ['нет', 'Нет'], ['?', 'Не знаю']];
@@ -44,21 +44,18 @@ export function ruError(err) {
 
 export function createAdmin(app) {
   const { esc, go, render, top, setBottom, formatPrice, formatDate, toast, products } = app;
-  const state = { role: undefined, meError: '', loading: false }; // role: undefined — ещё не спросили
+  const state = { role: undefined, name: null, meError: '', loading: false }; // role: undefined — ещё не спросили
 
-  // Имя для «Беру»: сервер сравнивает «кто» с именем из «Админы», а `me` его не отдаёт — берём имя Telegram.
+  // Имя для «Беру» и своих голосов — из «Админы» (отдаёт `me`), как у кнопки в группе.
   function myName() {
-    const u = window.Telegram?.WebApp?.initDataUnsafe?.user;
-    const name = [u?.first_name, u?.last_name].filter(Boolean).join(' ');
-    if (name) return name;
-    if (stubMode) return 'Safar';
-    throw new Error('Не удалось узнать ваше имя в Telegram — откройте приложение из Telegram.');
+    if (state.name) return state.name;
+    throw new Error('Сервер не назвал ваше имя из листа «Админы» — обновите приложение.');
   }
 
   function loadRole() {
     if (!ordersEnabled() || state.loading) return;
     state.loading = true; state.meError = '';
-    call('me').then(d => { state.role = d.role || null; })
+    call('me').then(d => { state.role = d.role || null; state.name = d.name || null; })
       .catch(err => { console.error(err); state.meError = ruError(err); })
       .finally(() => { state.loading = false; if (app.ready() && top().v === 'home') render(); });
   }
