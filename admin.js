@@ -1,6 +1,7 @@
 // Админка: вход по `me`, «Заказы», «Карточка заказа», «Новый заказ», «Подбор» (только владелец).
 // Действия сервера - orders/README.md в репозитории SUPPLY. Ошибки сервера (по-английски) показываем по-русски.
 import { call, ordersEnabled, stubMode } from './api.js?v=20261211090000';
+import { initData } from './telegram.js?v=20261211090000';
 
 const STATUSES = ['Новая', 'Подтверждена', 'Оплачена', 'Выкуплена', 'В пути', 'В Махачкале', 'Выдана', 'Отменена'];
 const VOTES = [['да', 'Да'], ['нет', 'Нет'], ['?', 'Не знаю']];
@@ -55,7 +56,7 @@ export function createAdmin(app) {
   function loadRole() {
     if (!ordersEnabled() || state.loading) return;
     // Не из Telegram (сайт в браузере) - подписи нет, значит и админки нет: сервер не спрашиваем.
-    if (!stubMode && !window.Telegram?.WebApp?.initData) { state.role = null; return; }
+    if (!stubMode && !initData()) { state.role = null; return; }
     state.loading = true; state.meError = '';
     call('me').then(d => { state.role = d.role || null; state.name = d.name || null; })
       .catch(err => { console.error(err); state.meError = ruError(err); })

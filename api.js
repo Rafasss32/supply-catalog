@@ -1,6 +1,7 @@
 // Запросы к серверу заказов (Apps Script в таблице каталога).
 // POST text/plain - без предзапроса CORS; ответ { ok:true, data } или { ok:false, error }.
 import { CONFIG } from './config.js?v=20261211090000';
+import { initData } from './telegram.js?v=20261211090000';
 
 // Заглушка для проверки в браузере: только на localhost и только с ?stub=1 (список заказов)
 // или ?stub=empty (заказов нет). На сайте магазина stubMode всегда null.
@@ -14,13 +15,10 @@ export const ordersEnabled = () => Boolean(CONFIG.apiUrl || stubMode);
 export async function call(action, params = {}) {
   if (stubMode) return stubCall(action, params);
   if (!CONFIG.apiUrl) throw new Error('Не задан адрес сервера заказов (CONFIG.apiUrl)');
-  const W = window.Telegram?.WebApp; // ВРЕМЕННО: что видит страница
-  if (!W?.initData) { let ss = ''; try { ss = sessionStorage.getItem('__telegram__initParams') || ''; } catch (e) { ss = 'err'; }
-    throw new Error(`DIAG hash=${location.hash.length} search=${location.search.length} tgW=${Boolean(W)} plat=${W?.platform} ver=${W?.version} unsafeUser=${Boolean(W?.initDataUnsafe?.user)} ss=${ss.length} href=${location.href.slice(0, 80)}`); }
   const res = await fetch(CONFIG.apiUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain' },
-    body: JSON.stringify({ action, initData: window.Telegram?.WebApp?.initData || '', ...params }),
+    body: JSON.stringify({ action, initData: initData(), ...params }),
   });
   if (!res.ok) throw new Error(`Сервер заказов ответил ${res.status}`);
   let body;
