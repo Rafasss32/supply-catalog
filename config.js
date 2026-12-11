@@ -5,7 +5,7 @@ export const CONFIG = {
   // Личные сообщения канала (официальная ссылка Telegram на direct messages канала)
   channelDirectUrl: 'https://t.me/SUPPLYMHK?direct',
   // Адрес веб-приложения Apps Script (сервер заказов). Пусто - заявка, как раньше, через сообщения канала.
-  apiUrl: '',
+  apiUrl: 'https://script.google.com/macros/s/AKfycbyi1ryMUgGsy2-0_Fg-iICCZ2crH0IUU9yRzQePwV9PDzOk-OM40_ccddirtXFTLJAb/exec',
   imgBase: 'img/',
   // publish.sh подставляет время публикации, чтобы Telegram не показывал старые фото из кэша
   version: '20261113012556',
