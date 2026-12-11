@@ -1,5 +1,5 @@
 // Запросы к серверу заказов (Apps Script в таблице каталога).
-// POST text/plain — без предзапроса CORS; ответ { ok:true, data } или { ok:false, error }.
+// POST text/plain - без предзапроса CORS; ответ { ok:true, data } или { ok:false, error }.
 import { CONFIG } from './config.js?v=20261113012556';
 
 // Заглушка для проверки в браузере: только на localhost и только с ?stub=1 (список заказов)
@@ -39,7 +39,7 @@ const STUB_ORDERS = [
 
 async function stubCall(action, params) {
   await new Promise(r => setTimeout(r, 400));
-  // ?fail=<действие> — это действие отвечает ошибкой сервера (для экрана ошибки).
+  // ?fail=<действие> - это действие отвечает ошибкой сервера (для экрана ошибки).
   if (STUB_PARAMS.get('fail') === action) throw new Error('script lock is busy for 10000 ms, try again');
   if (action === 'orders.mine') return stubMode === 'empty' ? [] : STUB_ORDERS;
   if (action === 'order.create') {
@@ -59,7 +59,7 @@ async function stubCall(action, params) {
 const STUB_PARAMS = new URLSearchParams(location.search);
 const STUB_ROLE = (r => (r === 'менеджер' ? 'менеджер' : r === 'нет' ? null : 'владелец'))(STUB_PARAMS.get('role'));
 const STUB_ME = 'Safar';
-// Цепочки статусов и «Отменена» — как в orders/logic.js.
+// Цепочки статусов и «Отменена» - как в orders/logic.js.
 const STUB_CHAINS = {
   заказ: ['Новая', 'Подтверждена', 'Оплачена', 'Выкуплена', 'В пути', 'В Махачкале', 'Выдана'],
   склад: ['Новая', 'Оплачена', 'В пути', 'Выдана'],

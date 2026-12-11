@@ -1,32 +1,32 @@
 // Админка: вход по `me`, «Заказы», «Карточка заказа», «Новый заказ», «Подбор» (только владелец).
-// Действия сервера — orders/README.md в репозитории SUPPLY. Ошибки сервера (по-английски) показываем по-русски.
+// Действия сервера - orders/README.md в репозитории SUPPLY. Ошибки сервера (по-английски) показываем по-русски.
 import { call, ordersEnabled } from './api.js?v=20261113012556';
 
 const STATUSES = ['Новая', 'Подтверждена', 'Оплачена', 'Выкуплена', 'В пути', 'В Махачкале', 'Выдана', 'Отменена'];
 const VOTES = [['да', 'Да'], ['нет', 'Нет'], ['?', 'Не знаю']];
 
-// Ошибки сервера (orders/main.js, orders/logic.js) → понятный текст. Незнакомая — «Сервер ответил: …» целиком.
+// Ошибки сервера (orders/main.js, orders/logic.js) → понятный текст. Незнакомая - «Сервер ответил: …» целиком.
 const ERRORS = [
   [/^action (\S+) is not allowed/, () => 'У вас нет прав на это действие. Проверьте свою строку в листе «Админы».'],
   [/initData signature is not valid/, () => 'Сервер не узнал вас: откройте приложение заново из Telegram.'],
   [/script lock is busy/, () => 'Сервер занят другим запросом. Попробуйте ещё раз через несколько секунд.'],
-  [/status cannot go from (.+) to (.+)$/, m => `Нельзя перевести из «${m[1]}» в «${m[2]}». Обновите заказ — статус мог уже смениться.`],
-  [/set the price before «Подтверждена»/, () => 'Сначала укажите цену — без неё нельзя перевести в «Подтверждена».'],
-  [/has no buyer Telegram id/, () => 'У заказа нет Telegram id покупателя — бот не может ему написать. Напишите покупателю сами.'],
+  [/status cannot go from (.+) to (.+)$/, m => `Нельзя перевести из «${m[1]}» в «${m[2]}». Обновите заказ - статус мог уже смениться.`],
+  [/set the price before «Подтверждена»/, () => 'Сначала укажите цену - без неё нельзя перевести в «Подтверждена».'],
+  [/has no buyer Telegram id/, () => 'У заказа нет Telegram id покупателя - бот не может ему написать. Напишите покупателю сами.'],
   [/^order (\S+) not found/, m => `Заказ № ${m[1]} не найден в листе «Заказы».`],
   [/^order (\S+): «вещи» is not (JSON|a JSON array)/, m => `В строке заказа № ${m[1]} испорчена ячейка «вещи». Исправьте её в листе «Заказы».`],
   [/^buyer is empty/, () => 'Укажите покупателя.'],
-  [/telegramId must be a whole number/, () => 'Telegram id — только цифры.'],
+  [/telegramId must be a whole number/, () => 'Telegram id - только цифры.'],
   [/items must be a non-empty array/, () => 'Добавьте хотя бы одну вещь.'],
   [/has no catalog id: a склад order takes catalog items only/, () => 'Со склада можно взять только вещи из каталога.'],
   [/needs id, or name and size/, () => 'У вещи без каталога нужны название и размер.'],
   [/catalog has no item id (\S+)/, m => `В каталоге нет вещи с id ${m[1]}.`],
   [/catalog item (\S+) has size (.+), not (.+)$/, m => `У вещи ${m[1]} в каталоге размер ${m[2]}, а не ${m[3]}.`],
   [/catalog item (\S+) is out of stock/, m => `Вещь ${m[1]} уже продана (остаток 0).`],
-  [/price «(.*)» is not a number/, m => `Цена «${m[1]}» — не число.`],
+  [/price «(.*)» is not a number/, m => `Цена «${m[1]}» - не число.`],
   [/unknown order type/, () => 'Выберите тип заказа: под заказ или со склада.'],
   [/no pick with ссылка Dewu/, () => 'Этой вещи уже нет в листе «Закупка». Обновите список.'],
-  [/has no имя — votes are kept by name/, () => 'В листе «Админы» у вас не заполнено имя — голоса пишутся по имени.'],
+  [/has no имя - votes are kept by name/, () => 'В листе «Админы» у вас не заполнено имя - голоса пишутся по имени.'],
   [/^no sheet «(.+?)»/, m => `В таблице нет листа «${m[1]}». Владельцу: запустите setup() в редакторе скрипта.`],
   [/has no column «(.+?)»/, m => `В таблице нет колонки «${m[1]}». Владельцу: запустите setup() в редакторе скрипта.`],
   [/script property (\S+) is not set/, m => `На сервере не задано свойство ${m[1]}.`],
@@ -44,12 +44,12 @@ export function ruError(err) {
 
 export function createAdmin(app) {
   const { esc, go, render, top, setBottom, formatPrice, formatDate, toast, products } = app;
-  const state = { role: undefined, name: null, meError: '', loading: false }; // role: undefined — ещё не спросили
+  const state = { role: undefined, name: null, meError: '', loading: false }; // role: undefined - ещё не спросили
 
-  // Имя для «Беру» и своих голосов — из «Админы» (отдаёт `me`), как у кнопки в группе.
+  // Имя для «Беру» и своих голосов - из «Админы» (отдаёт `me`), как у кнопки в группе.
   function myName() {
     if (state.name) return state.name;
-    throw new Error('Сервер не назвал ваше имя из листа «Админы» — обновите приложение.');
+    throw new Error('Сервер не назвал ваше имя из листа «Админы» - обновите приложение.');
   }
 
   function loadRole() {
@@ -60,7 +60,7 @@ export function createAdmin(app) {
       .finally(() => { state.loading = false; if (app.ready() && top().v === 'home') render(); });
   }
 
-  // Плитка «Админка» на главной: только владельцу и менеджеру; ошибка `me` — строкой с повтором.
+  // Плитка «Админка» на главной: только владельцу и менеджеру; ошибка `me` - строкой с повтором.
   function entryHtml() {
     if (state.meError) {
       return `<div class="error">Сервер заказов не ответил: ${esc(state.meError)}
@@ -77,7 +77,7 @@ export function createAdmin(app) {
   const money = v => (String(v ?? '').trim() === '' ? '' : Number.isFinite(Number(v)) ? formatPrice(Number(v)) : esc(v));
   const errBox = text => (text ? `<div class="error" role="alert">${esc(text)}</div>` : '');
 
-  // Вкладки «Заказы | Подбор» — только у владельца.
+  // Вкладки «Заказы | Подбор» - только у владельца.
   const tabs = active => (isOwner() ? `<div class="seg">
       <button class="${active === 'adm' ? 'on' : ''}" data-act="adm-tab" data-to="adm">Заказы</button>
       <button class="${active === 'admPicks' ? 'on' : ''}" data-act="adm-tab" data-to="admPicks">Подбор</button></div>` : '');
@@ -121,7 +121,7 @@ export function createAdmin(app) {
         ${money(o.цена) ? `<b>${money(o.цена)}</b>` : '<span>без цены</span>'}</div></button>`;
   }
 
-  // Общая загрузка: результат в view[key], ошибка — в view.error (по-русски), экран перерисовывается.
+  // Общая загрузка: результат в view[key], ошибка - в view.error (по-русски), экран перерисовывается.
   function load(view, request, key) {
     if (view.loading) return;
     view.loading = true;
@@ -159,8 +159,8 @@ export function createAdmin(app) {
     app.$app.innerHTML = `${head}
       ${errBox(view.actionError)}
       <dl class="kv box">
-        <dt>Покупатель</dt><dd>${esc(o.покупатель || '—')}</dd>
-        <dt>Telegram id</dt><dd>${tgId ? esc(tgId) : '<span class="warn">нет — бот не напишет</span>'}</dd>
+        <dt>Покупатель</dt><dd>${esc(o.покупатель || '-')}</dd>
+        <dt>Telegram id</dt><dd>${tgId ? esc(tgId) : '<span class="warn">нет - бот не напишет</span>'}</dd>
         <dt>Тип</dt><dd>${kindText(o.тип)}</dd>
         <dt>Создан</dt><dd>${esc(formatDate(o.дата))}</dd>
         <dt>Взял</dt><dd>${who ? esc(who) : '<span class="warn">никто</span>'}</dd>
@@ -172,12 +172,12 @@ export function createAdmin(app) {
       <div class="box"><h3>Статус</h3>
         ${next.length ? `<div class="row wrap">${next.map(s => `<button class="btn ${s === 'Отменена' ? 'danger' : 'primary'}"
           data-act="adm-status-ask" data-val="${esc(s)}" ${dis}>${esc(s)}</button>`).join('')}</div>`
-          : '<p class="muted">Заказ закрыт — дальше статусов нет.</p>'}${confirm}</div>
+          : '<p class="muted">Заказ закрыт - дальше статусов нет.</p>'}${confirm}</div>
       <div class="box"><h3>Цена, ₽</h3><div class="row">
         <input class="field" inputmode="numeric" data-act="adm-price" value="${esc(view.price ?? o.цена ?? '')}" placeholder="Например, 14500">
         <button class="btn" data-act="adm-save" data-field="цена" ${dis}>Сохранить</button></div>
         <button class="btn wide" data-act="adm-send-price" ${tgId && !busy ? '' : 'disabled'}>Отправить цену покупателю</button>
-        ${tgId ? '' : '<p class="muted">Нет Telegram id — цену нужно написать покупателю самим.</p>'}${priceResult}</div>
+        ${tgId ? '' : '<p class="muted">Нет Telegram id - цену нужно написать покупателю самим.</p>'}${priceResult}</div>
       <div class="box"><h3>Комментарий</h3>
         <textarea class="field" rows="2" data-act="adm-comment" placeholder="Видят только админы">${esc(view.comment ?? o.комментарий ?? '')}</textarea>
         <button class="btn" data-act="adm-save" data-field="комментарий" ${dis}>Сохранить</button></div>
@@ -188,11 +188,11 @@ export function createAdmin(app) {
     if (!Array.isArray(rows) || !rows.length) return '<p class="muted">Изменений пока нет.</p>';
     const when = s => { const d = new Date(s); return Number.isNaN(d.getTime()) ? String(s)
       : `${formatDate(s)}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-    return `<ol class="hist">${[...rows].reverse().map(h => `<li><span class="muted">${esc(when(h.время))} · ${esc(h.кто || '—')}</span>
+    return `<ol class="hist">${[...rows].reverse().map(h => `<li><span class="muted">${esc(when(h.время))} · ${esc(h.кто || '-')}</span>
       <span>${esc(h.поле)}: ${String(h.было ?? '') === '' ? '' : `${esc(h.было)} → `}<b>${esc(h.стало ?? '')}</b></span></li>`).join('')}</ol>`;
   }
 
-  // Действие в карточке: ошибка — в рамке сверху, успех — тост и свежий заказ с историей.
+  // Действие в карточке: ошибка - в рамке сверху, успех - тост и свежий заказ с историей.
   async function act(view, request, done) {
     if (view.busy) return;
     view.busy = true; view.actionError = ''; render();
@@ -224,13 +224,13 @@ export function createAdmin(app) {
     const itemsHtml = view.items.length ? `<ul class="items">${view.items.map((it, i) => `<li><span>${esc(it.name)}, ${esc(it.size)}
         <span class="muted">· ${it.id ? `каталог, id ${esc(it.id)}` : 'не из каталога'}</span></span>
         <b>${money(it.price)}</b><button class="del" data-act="adm-item-del" data-i="${i}" aria-label="Убрать">✕</button></li>`).join('')}</ul>`
-      : '<p class="muted">Вещей пока нет — добавьте из каталога или впишите.</p>';
+      : '<p class="muted">Вещей пока нет - добавьте из каталога или впишите.</p>';
     app.$app.innerHTML = `${app.backLink()}<div class="head"><b>Новый заказ</b></div>
       ${errBox(view.error)}
       <div class="box form">
         <label>Покупатель<input class="field" data-act="adm-f" data-f="buyer" value="${esc(view.buyer ?? '')}"
           placeholder="Имя и откуда: @ник, Instagram…"></label>
-        <label>Telegram id покупателя <span class="muted">— если есть, бот напишет ему статусы</span>
+        <label>Telegram id покупателя <span class="muted">- если есть, бот напишет ему статусы</span>
           <input class="field" inputmode="numeric" data-act="adm-f" data-f="tgId" value="${esc(view.tgId ?? '')}" placeholder="Например, 408051532"></label>
         <div class="lbl">Тип</div><div class="seg">${kindBtn('заказ', 'Под заказ')}${kindBtn('склад', 'Со склада')}</div>
       </div>
@@ -238,16 +238,16 @@ export function createAdmin(app) {
         <div class="lbl">Из каталога</div>
         <div class="row"><select class="field" data-act="adm-f" data-f="pick">
           <option value="">${all.length ? 'Выберите вещь и размер' : 'Каталог не загружен'}</option>
-          ${all.map(v => `<option value="${esc(v.id)}" ${view.pick === v.id ? 'selected' : ''}>${esc(v.name)} — ${esc(v.size)} — ${esc(formatPrice(v.price))}</option>`).join('')}
+          ${all.map(v => `<option value="${esc(v.id)}" ${view.pick === v.id ? 'selected' : ''}>${esc(v.name)} - ${esc(v.size)} - ${esc(formatPrice(v.price))}</option>`).join('')}
         </select><button class="btn" data-act="adm-add-cat">Добавить</button></div>
         ${view.kind === 'заказ' ? `<div class="lbl">Не из каталога</div>
           <input class="field" data-act="adm-free" data-f="name" value="${esc(view.free.name)}" placeholder="Название вещи">
           <div class="row"><input class="field" data-act="adm-free" data-f="size" value="${esc(view.free.size)}" placeholder="Размер">
             <input class="field" inputmode="numeric" data-act="adm-free" data-f="price" value="${esc(view.free.price)}" placeholder="Цена, ₽">
             <button class="btn" data-act="adm-add-free">Добавить</button></div>`
-          : '<p class="muted">Со склада — только вещи из каталога.</p>'}
+          : '<p class="muted">Со склада - только вещи из каталога.</p>'}
       </div>
-      <div class="box form"><label>Цена заказа, ₽ <span class="muted">— пусто: сумма цен вещей</span>
+      <div class="box form"><label>Цена заказа, ₽ <span class="muted">- пусто: сумма цен вещей</span>
         <input class="field" inputmode="numeric" data-act="adm-f" data-f="price" value="${esc(view.price ?? '')}"></label></div>`;
     setBottom(view.busy ? 'Создаём заказ…' : 'Создать заказ', () => createOrder(view), Boolean(view.busy));
   }
@@ -257,10 +257,10 @@ export function createAdmin(app) {
     const tgId = String(view.tgId ?? '').trim();
     const price = String(view.price ?? '').trim();
     view.error = !buyer ? 'Укажите покупателя.'
-      : tgId && !/^\d+$/.test(tgId) ? 'Telegram id — только цифры.'
+      : tgId && !/^\d+$/.test(tgId) ? 'Telegram id - только цифры.'
         : !view.items.length ? 'Добавьте хотя бы одну вещь.'
-          : view.kind === 'склад' && view.items.some(it => !it.id) ? 'Со склада можно взять только вещи из каталога — уберите остальные или выберите «Под заказ».'
-            : price && !/^\d+$/.test(price) ? 'Цена — только цифры.' : '';
+          : view.kind === 'склад' && view.items.some(it => !it.id) ? 'Со склада можно взять только вещи из каталога - уберите остальные или выберите «Под заказ».'
+            : price && !/^\d+$/.test(price) ? 'Цена - только цифры.' : '';
     if (view.error) { render(); window.scrollTo(0, 0); return; }
     view.busy = true; render();
     try {
@@ -301,7 +301,7 @@ export function createAdmin(app) {
     try { me = myName(); } catch { /* имя нужно только для подсветки своего голоса */ }
     app.$app.innerHTML = `${head}${errBox(view.actionError)}
       ${view.rows.length ? view.rows.map((r, i) => pickCard(r, i, me, view)).join('')
-        : '<div class="empty">В «Закупке» пока пусто — выгрузите подбор с ПК кнопкой «Выгрузить в админку».</div>'}`;
+        : '<div class="empty">В «Закупке» пока пусто - выгрузите подбор с ПК кнопкой «Выгрузить в админку».</div>'}`;
   }
 
   function pickCard(r, i, me, view) {
@@ -311,7 +311,7 @@ export function createAdmin(app) {
     const votes = String(r.кто ?? '').split(';').map(s => s.trim()).filter(Boolean);
     const mine = votes.map(v => v.split(':')).find(v => v[0].trim() === me)?.[1]?.trim();
     const yuan = [r['Китай от ¥'], r['Китай до ¥']].filter(v => String(v ?? '').trim() !== '');
-    const yuanText = yuan.length === 2 && String(yuan[0]) !== String(yuan[1]) ? `¥${yuan[0]}–${yuan[1]}` : yuan.length ? `¥${yuan[0]}` : '¥ —';
+    const yuanText = yuan.length === 2 && String(yuan[0]) !== String(yuan[1]) ? `¥${yuan[0]}–${yuan[1]}` : yuan.length ? `¥${yuan[0]}` : '¥ -';
     const take = String(r.брать ?? '').trim() === 'да';
     return `<div class="pick">
       <div class="ph">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ''}</div>
@@ -320,7 +320,7 @@ export function createAdmin(app) {
           ${take ? '<span class="st ok">Берём</span>' : ''}</div>
         <div class="pick-price"><b>${esc(yuanText)}</b>${r['наша цена от ₽'] ? `<span class="muted"> · наша от ${money(r['наша цена от ₽'])}</span>` : ''}</div>
         ${r.размеры ? `<div class="muted">Размеры: ${esc(r.размеры)}</div>` : ''}
-        ${link ? `<button class="link-btn dewu" data-act="adm-dewu" data-url="${esc(link)}">Открыть на Dewu</button>` : '<div class="warn">Нет ссылки Dewu — голосовать нельзя</div>'}
+        ${link ? `<button class="link-btn dewu" data-act="adm-dewu" data-url="${esc(link)}">Открыть на Dewu</button>` : '<div class="warn">Нет ссылки Dewu - голосовать нельзя</div>'}
         <div class="votes">${votes.length ? `Голоса: ${esc(votes.join('; '))}` : 'Голосов пока нет'}</div>
         <div class="seg vote">${VOTES.map(([v, label]) => `<button class="${mine === v ? 'on' : ''}" data-act="adm-vote" data-i="${i}"
           data-val="${esc(v)}" ${link && view.busy === undefined ? '' : 'disabled'}>${label}</button>`).join('')}</div>
@@ -371,7 +371,7 @@ export function createAdmin(app) {
     else if (a === 'adm-save') {
       const field = el.dataset.field;
       const value = String((field === 'цена' ? view.price ?? view.order.цена : view.comment ?? view.order.комментарий) ?? '').trim();
-      if (field === 'цена' && value !== '' && !/^\d+$/.test(value)) { view.actionError = 'Цена — только цифры, без пробелов и ₽.'; render(); return true; }
+      if (field === 'цена' && value !== '' && !/^\d+$/.test(value)) { view.actionError = 'Цена - только цифры, без пробелов и ₽.'; render(); return true; }
       setField(view, field, field === 'цена' && value !== '' ? Number(value) : value, field === 'цена' ? 'Цена сохранена' : 'Комментарий сохранён');
     }
     else if (a === 'adm-send-price') act(view, () => call('admin.order.price', { orderId: view.orderId }), res => { view.sent = Boolean(res.sent); });
@@ -384,7 +384,7 @@ export function createAdmin(app) {
     else if (a === 'adm-add-free') {
       const f = view.free;
       if (!f.name.trim() || !f.size.trim()) { view.error = 'У вещи без каталога нужны название и размер.'; render(); return true; }
-      if (f.price.trim() && !/^\d+$/.test(f.price.trim())) { view.error = 'Цена вещи — только цифры.'; render(); return true; }
+      if (f.price.trim() && !/^\d+$/.test(f.price.trim())) { view.error = 'Цена вещи - только цифры.'; render(); return true; }
       view.items.push({ name: f.name.trim(), size: f.size.trim(), price: f.price.trim() });
       view.free = { name: '', size: '', price: '' }; view.error = ''; render();
     }
@@ -409,7 +409,7 @@ export function createAdmin(app) {
   return { loadRole, entryHtml, views: { adm: viewOrders, admOrder: viewOrder, admNew: viewNew, admPicks: viewPicks }, onClick, onInput };
 }
 
-// Ключ — Lucide key-round (ISC).
+// Ключ - Lucide key-round (ISC).
 const KEY_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
   stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1
   a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/>

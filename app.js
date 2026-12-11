@@ -74,15 +74,15 @@ const topbar = (placeholder) => `<div class="topbar">
     <input class="search" type="search" placeholder="${placeholder}" value="${esc(filters.query)}" data-act="search">
     <button class="cart-ico" data-act="cart">${BAG_ICON}${cart.length ? `<i>${cart.length}</i>` : ''}</button></div>`;
 
-// Иконки категорий в стиле Lucide (футболка — Lucide shirt, ISC); категория без иконки показывается словом.
+// Иконки категорий в стиле Lucide (футболка - Lucide shirt, ISC); категория без иконки показывается словом.
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
   stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-// Пакет корзины — Lucide shopping-bag (ISC).
+// Пакет корзины - Lucide shopping-bag (ISC).
 const BAG_ICON = svg('<path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667'
   + 'A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/><path d="M3.103 6.034h17.794"/><path d="M16 10a4 4 0 0 1-8 0"/>');
-// Фильтры — Lucide sliders-horizontal (ISC).
+// Фильтры - Lucide sliders-horizontal (ISC).
 const FILTER_ICON = svg('<path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/>');
-// Галочка и копирование — Lucide check, copy (ISC).
+// Галочка и копирование - Lucide check, copy (ISC).
 const CHECK_ICON = svg('<path d="M20 6 9 17l-5-5"/>');
 const COPY_ICON = svg('<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>');
 const CAT_ICONS = {
@@ -94,7 +94,7 @@ const CAT_ICONS = {
     + 'a2 2 0 0 0-1.2-1.6l-3.9-1.5"/><path d="M8.5 4.5a3.5 3.5 0 0 1 7 0V7a3.5 3.5 0 0 1-7 0z"/>'
     + '<path d="M10.5 10.5v2M13.5 10.5v2M9 17.5h6"/>'),
 };
-// Мои заказы и условия — Lucide package, info; линейка размеров — Lucide ruler (ISC).
+// Мои заказы и условия - Lucide package, info; линейка размеров - Lucide ruler (ISC).
 const ORDERS_ICON = svg('<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4'
   + 'A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/>'
   + '<path d="m7.5 4.27 9 5.15"/>');
@@ -120,7 +120,7 @@ function viewHome() {
   const hits = products.filter(p => p.hit);
   $app.innerHTML = `${topbar('Поиск по названию или бренду')}
     <div class="banner"><b>Всё в наличии на складе в Махачкале</b>
-      <span>Под заказ доступны любые вещи — напишите нам в сообщения канала</span></div>
+      <span>Под заказ доступны любые вещи - напишите нам в сообщения канала</span></div>
     <div class="links">
       ${ordersEnabled() ? `<button class="link-tile" data-act="mine">${ORDERS_ICON}Мои заказы</button>` : ''}
       <button class="link-tile" data-act="info">${INFO_ICON}Как это работает</button></div>
@@ -155,7 +155,7 @@ function viewList({ category }) {
       <div class="sheet-foot"><button class="main-btn" data-act="close-sheet">${list.length ? `Показать ${list.length} шт.` : 'Ничего не найдено'}</button></div></div>` : '';
   $app.innerHTML = `${backLink()}${topbar('Поиск')}
     <div class="head"><b>${esc(category || (filters.query.trim() ? 'Все товары' : 'Новинки'))} <span class="muted">${list.length} шт.</span></b>${filterBtn}</div>
-    ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<div class="empty">Ничего не нашлось — сбросьте фильтры</div>'}${sheet}`;
+    ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<div class="empty">Ничего не нашлось - сбросьте фильтры</div>'}${sheet}`;
   document.body.classList.toggle('no-scroll', sheetOpen);
   if (sheetOpen) setBottom(null); else cartBottom();
 }
@@ -178,7 +178,7 @@ function viewProduct({ key }) {
     const i = Math.round(gal.scrollLeft / gal.clientWidth);
     $app.querySelectorAll('.dots i').forEach((d, j) => d.classList.toggle('on', i === j));
   });
-  if (v && cart.includes(v.id)) setBottom('Уже в корзине — перейти', () => go({ v: 'cart' }));
+  if (v && cart.includes(v.id)) setBottom('Уже в корзине - перейти', () => go({ v: 'cart' }));
   else if (v) setBottom(`Добавить в корзину · ${v.size}`, () => {
     cart.push(v.id); saveCart(); tg?.HapticFeedback?.notificationOccurred('success'); toast('Добавлено в корзину'); render();
   });
@@ -208,7 +208,7 @@ function viewCart() {
 }
 
 // Бот может написать покупателю, только если тот разрешил. Спрашиваем перед заявкой, пока не разрешит;
-// вне Telegram или в старом клиенте без requestWriteAccess — пропускаем.
+// вне Telegram или в старом клиенте без requestWriteAccess - пропускаем.
 function askWriteAccess() {
   if (localStorage.getItem('writeAccess') === 'yes') return Promise.resolve();
   if (!inTelegram || typeof tg.requestWriteAccess !== 'function' || !tg.isVersionAtLeast?.('6.9')) return Promise.resolve();
@@ -241,7 +241,7 @@ function sizeHintHtml(p) {
   if (!hint) return '';
   const table = `<table class="size-table"><tr>${hint.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>
     ${hint.rows.map(r => `<tr class="${r.have ? 'have' : ''}">${r.cells.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>
-    <p>${esc(hint.note)}</p><p class="muted">Цветом — размеры в наличии. У брендов размеры бывают разными: сомневаетесь — напишите нам.</p>`;
+    <p>${esc(hint.note)}</p><p class="muted">Цветом - размеры в наличии. У брендов размеры бывают разными: сомневаетесь - напишите нам.</p>`;
   return `<button class="hint-btn ${hintOpen ? 'on' : ''}" data-act="hint">${RULER_ICON}Как выбрать размер</button>
     ${hintOpen ? `<div class="hint">${table}</div>` : ''}`;
 }
@@ -298,7 +298,7 @@ function viewMine(view) {
     return;
   }
   $app.innerHTML = view.orders.length ? `${head}${view.orders.map(orderCard).join('')}`
-    : `${head}<div class="state">Заказов пока нет<br><span class="muted">Оформите заявку из корзины — она появится здесь.</span><br>
+    : `${head}<div class="state">Заказов пока нет<br><span class="muted">Оформите заявку из корзины - она появится здесь.</span><br>
       <button class="retry" data-act="home">В каталог</button></div>`;
 }
 
@@ -324,7 +324,7 @@ function viewDone({ text }) {
       <button class="copy-btn" data-act="copy" aria-label="Скопировать ещё раз">${COPY_ICON}</button></div></div>`;
   const ta = $app.querySelector('.order-text');
   ta.style.height = `${ta.scrollHeight}px`;
-  copy(text, ta).then(ok => toast(ok ? 'Текст заявки скопирован' : 'Не удалось скопировать — выделите текст вручную'));
+  copy(text, ta).then(ok => toast(ok ? 'Текст заявки скопирован' : 'Не удалось скопировать - выделите текст вручную'));
   $app.querySelector('[data-act="copy"]').onclick = () => copy(text, ta).then(ok => ok && toast('Скопировано'));
   setBottom('Открыть сообщения канала', () => {
     cart = []; saveCart();
@@ -332,7 +332,7 @@ function viewDone({ text }) {
   });
 }
 
-// Админка (admin.js): экраны adm, admOrder, admNew, admPicks; плитка на главной — только владельцу и менеджеру.
+// Админка (admin.js): экраны adm, admOrder, admNew, admPicks; плитка на главной - только владельцу и менеджеру.
 const admin = createAdmin({
   $app, esc, go, render, setBottom, formatPrice, formatDate, toast, backLink,
   top: () => stack[stack.length - 1],

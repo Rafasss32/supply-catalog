@@ -1,11 +1,11 @@
-/* Цвета берутся из темы Telegram (themeParams -> --tg-theme-*), запасные — светлая тема из макета */
+/* Цвета берутся из темы Telegram (themeParams -> --tg-theme-*), запасные - светлая тема из макета */
 :root {
   --bg: var(--tg-theme-bg-color, #ffffff);
   --secondary-bg: var(--tg-theme-secondary-bg-color, #f1f4f9);
   --text: var(--tg-theme-text-color, #1d2127);
   --hint: var(--tg-theme-hint-color, #8a94a3);
   --link: var(--tg-theme-link-color, #2f7fc6);
-  --button: var(--accent);  /* кнопки и выбранные чипсы — оранжевый SUPPLY, не цвет темы Telegram */
+  --button: var(--accent);  /* кнопки и выбранные чипсы - оранжевый SUPPLY, не цвет темы Telegram */
   --button-text: #ffffff;
   --accent: #fe6a00;  /* оранжевый SUPPLY, как плашка на фото */
   --warn: #d9822b;
