@@ -1,10 +1,10 @@
-import { CONFIG } from './config.js?v=20261113012556';
+import { CONFIG } from './config.js?v=20261211090000';
 import {
   parseCSV, rowsToItems, buildProducts, categories, filterProducts, sizeGroups, formatPrice, orderText, sizeHint,
-} from './catalog.js?v=20261113012556';
-import { call, ordersEnabled, stubCatalogRows } from './api.js?v=20261113012556';
-import { infoHtml } from './info.js?v=20261113012556';
-import { createAdmin } from './admin.js?v=20261113012556';
+} from './catalog.js?v=20261211090000';
+import { call, ordersEnabled, stubCatalogRows } from './api.js?v=20261211090000';
+import { infoHtml } from './info.js?v=20261211090000';
+import { createAdmin } from './admin.js?v=20261211090000';
 
 const tg = window.Telegram?.WebApp;
 const inTelegram = Boolean(tg?.initData);

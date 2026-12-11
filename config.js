@@ -8,5 +8,5 @@ export const CONFIG = {
   apiUrl: 'https://script.google.com/macros/s/AKfycbyi1ryMUgGsy2-0_Fg-iICCZ2crH0IUU9yRzQePwV9PDzOk-OM40_ccddirtXFTLJAb/exec',
   imgBase: 'img/',
   // publish.sh подставляет время публикации, чтобы Telegram не показывал старые фото из кэша
-  version: '20261113012556',
+  version: '20261211090000',
 };
