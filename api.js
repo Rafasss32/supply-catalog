@@ -1,7 +1,7 @@
 // Запросы к серверу заказов (Apps Script в таблице каталога).
 // POST text/plain - без предзапроса CORS; ответ { ok:true, data } или { ok:false, error }.
-import { CONFIG } from './config.js?v=20261211090000';
-import { initData } from './telegram.js?v=20261211090000';
+import { CONFIG } from './config.js?v=20261211100000';
+import { initData } from './telegram.js?v=20261211100000';
 
 // Заглушка для проверки в браузере: только на localhost и только с ?stub=1 (список заказов)
 // или ?stub=empty (заказов нет). На сайте магазина stubMode всегда null.
