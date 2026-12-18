@@ -1,10 +1,11 @@
-import { CONFIG } from './config.js?v=20261218210000';
+import { CONFIG } from './config.js?v=20261218230000';
 import {
   parseCSV, rowsToItems, buildProducts, categories, filterProducts, sizeGroups, formatPrice, orderText, sizeHint,
-} from './catalog.js?v=20261218210000';
-import { call, ordersEnabled, stubCatalogRows } from './api.js?v=20261218210000';
-import { infoHtml } from './info.js?v=20261218210000';
-import { createAdmin } from './admin.js?v=20261218210000';
+} from './catalog.js?v=20261218230000';
+import { call, ordersEnabled, stubCatalogRows } from './api.js?v=20261218230000';
+import { infoHtml } from './info.js?v=20261218230000';
+import { createAdmin } from './admin.js?v=20261218230000';
+import { frameAll, framed } from './frame.js?v=20261218230000';
 
 const tg = window.Telegram?.WebApp;
 const inTelegram = Boolean(tg?.initData);
@@ -29,8 +30,11 @@ let catalogLoaded = false; // главную можно перерисовать
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const img = name => /^https?:\/\//.test(name) ? name : `${CONFIG.imgBase}${name}?v=${CONFIG.version}`;
-// Фото Dewu - горизонтальные, на белом: показываются целиком (fit), а не обрезаются под рамку.
-const photo = p => p.photos[0] ? `<img${p.fit ? ' class="fit"' : ''} src="${esc(img(p.photos[0]))}" alt="" loading="lazy">` : '';
+// Фото Dewu (fit) идут в рамке supply (frame.js): пока кадр собирается, src нет, потом его ставит frameAll.
+const imgTag = (n, fit, lazy = false) => fit
+  ? `<img data-frame="${esc(img(n))}"${framed(img(n)) ? ` src="${esc(framed(img(n)))}"` : ''} alt="">`
+  : `<img src="${esc(img(n))}" alt=""${lazy ? ' loading="lazy"' : ''}>`;
+const photo = p => p.photos[0] ? imgTag(p.photos[0], p.fit, true) : '';
 
 function loadCart() {
   try { return JSON.parse(localStorage.getItem('cart') || '[]'); } catch { return []; }
@@ -186,8 +190,8 @@ function viewList({ category }) {
   if (sheetOpen) setBottom(null); else cartBottom();
 }
 
-// Фото товара листаются пальцем, точки внизу показывают, какое открыто. fit - фото целиком (Dewu).
-const galleryHtml = (photos, fit = false) => `<div class="gallery${fit ? ' fit' : ''}" data-gallery>${photos.map(n => `<img src="${esc(img(n))}" alt="">`).join('')}</div>
+// Фото товара листаются пальцем, точки внизу показывают, какое открыто. fit - фото Dewu в рамке supply.
+const galleryHtml = (photos, fit = false) => `<div class="gallery" data-gallery>${photos.map(n => imgTag(n, fit)).join('')}</div>
     ${photos.length > 1 ? `<div class="dots">${photos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`;
 function watchGallery() {
   const gal = $app.querySelector('[data-gallery]');
@@ -417,6 +421,7 @@ function render() {
   if (inTelegram) stack.length > 1 ? tg.BackButton.show() : tg.BackButton.hide();
   ({ home: viewHome, list: viewList, product: viewProduct, cart: viewCart, done: viewDone,
     sent: viewSent, mine: viewMine, info: viewInfo, pickItem: viewPickItem, ...admin.views })[view.v](view);
+  frameAll($app, img('banner.png'));
 }
 
 $app.addEventListener('click', e => {
