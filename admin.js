@@ -1,7 +1,7 @@
 // Админка: вход по `me`, «Заказы», «Карточка заказа», «Новый заказ», «Подбор» (только владелец).
 // Действия сервера - orders/README.md в репозитории SUPPLY. Ошибки сервера (по-английски) показываем по-русски.
-import { call, ordersEnabled, stubMode } from './api.js?v=20261218230000';
-import { initData } from './telegram.js?v=20261218230000';
+import { call, ordersEnabled, stubMode } from './api.js?v=20261219000000';
+import { initData } from './telegram.js?v=20261219000000';
 
 const STATUSES = ['Новая', 'Подтверждена', 'Оплачена', 'Выкуплена', 'В пути', 'В Махачкале', 'Выдана', 'Отменена'];
 const VOTES = [['да', 'Да'], ['нет', 'Нет'], ['?', 'Не знаю']];

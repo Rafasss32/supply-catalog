@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261218230000';
+import { CONFIG } from './config.js?v=20261219000000';
 import {
   parseCSV, rowsToItems, buildProducts, categories, filterProducts, sizeGroups, formatPrice, orderText, sizeHint,
-} from './catalog.js?v=20261218230000';
-import { call, ordersEnabled, stubCatalogRows } from './api.js?v=20261218230000';
-import { infoHtml } from './info.js?v=20261218230000';
-import { createAdmin } from './admin.js?v=20261218230000';
-import { frameAll, framed } from './frame.js?v=20261218230000';
+} from './catalog.js?v=20261219000000';
+import { call, ordersEnabled, stubCatalogRows } from './api.js?v=20261219000000';
+import { infoHtml } from './info.js?v=20261219000000';
+import { createAdmin } from './admin.js?v=20261219000000';
+import { frameAll, framed } from './frame.js?v=20261219000000';
 
 const tg = window.Telegram?.WebApp;
 const inTelegram = Boolean(tg?.initData);
@@ -118,6 +118,10 @@ const CAT_ICONS = {
 const ORDERS_ICON = svg('<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4'
   + 'A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/>'
   + '<path d="m7.5 4.27 9 5.15"/>');
+// Под заказ - Lucide truck (ISC).
+const TRUCK_ICON = svg('<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/>'
+  + '<path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>'
+  + '<circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>');
 const INFO_ICON = svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>');
 const RULER_ICON = svg('<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4'
   + 'l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/>'
@@ -158,8 +162,18 @@ function viewHome() {
     </div>
     ${orderable.length ? `<div class="head"><b>Можно заказать</b></div>
       <div class="sub">Привезём под заказ за 15–25 дней, цену назовёт менеджер</div>
-      <div class="grid">${orderable.map(pickCard).join('')}</div>` : ''}
+      <div class="tiles"><button class="tile all cat" data-act="picks">${TRUCK_ICON}
+        <span class="cnt">${orderable.length}</span><span class="lbl">Под заказ</span></button></div>` : ''}
     ${hits.length ? `<div class="head"><b>Популярное</b></div><div class="grid">${hits.map(card).join('')}</div>` : ''}`;
+  cartBottom();
+}
+
+// «Можно заказать» целиком: вещи «Закупки», что владельцы отправили в бота.
+function viewPicks() {
+  $app.innerHTML = `${backLink()}
+    <div class="head"><b>Под заказ <span class="muted">${orderable.length} шт.</span></b></div>
+    <div class="sub">Привезём под заказ за 15–25 дней, цену назовёт менеджер</div>
+    ${orderable.length ? `<div class="grid">${orderable.map(pickCard).join('')}</div>` : '<div class="empty">Сейчас вещей под заказ нет</div>'}`;
   cartBottom();
 }
 
@@ -420,7 +434,7 @@ function render() {
   const view = stack[stack.length - 1];
   if (inTelegram) stack.length > 1 ? tg.BackButton.show() : tg.BackButton.hide();
   ({ home: viewHome, list: viewList, product: viewProduct, cart: viewCart, done: viewDone,
-    sent: viewSent, mine: viewMine, info: viewInfo, pickItem: viewPickItem, ...admin.views })[view.v](view);
+    sent: viewSent, mine: viewMine, info: viewInfo, pickItem: viewPickItem, picks: viewPicks, ...admin.views })[view.v](view);
   frameAll($app, img('banner.png'));
 }
 
@@ -435,6 +449,7 @@ $app.addEventListener('click', e => {
   else if (act === 'product') go({ v: 'product', key: el.dataset.key });
   else if (act === 'pick') { selectedSize = el.dataset.id; render(); }
   else if (act === 'pick-item') go({ v: 'pickItem', key: el.dataset.key });
+  else if (act === 'picks') go({ v: 'picks' });
   else if (act === 'pick-size') { selectedSize = el.dataset.val; ownSize = ''; render(); }
   else if (act === 'del') { cart = cart.filter(id => id !== el.dataset.id); saveCart(); render(); }
   else if (act === 'filters') { sheetOpen = true; render(); }
