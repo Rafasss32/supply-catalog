@@ -397,7 +397,11 @@ const admin = createAdmin({
   ready: () => catalogLoaded,
   products: () => products,
   replaceTop: view => { stack[stack.length - 1] = view; render(); window.scrollTo(0, 0); },
-  openLink: url => (inTelegram ? tg.openLink(url) : window.open(url, '_blank')),
+  // Только https: ссылки приходят из листа «Закупка», javascript: и прочие схемы не открываем.
+  openLink: url => {
+    if (!/^https:\/\//i.test(String(url))) { toast('Ссылка не https - не открываю'); return; }
+    if (inTelegram) tg.openLink(url); else window.open(url, '_blank', 'noopener');
+  },
 });
 
 function render() {
