@@ -1,10 +1,10 @@
-import { CONFIG } from './config.js?v=20261218190000';
+import { CONFIG } from './config.js?v=20261218210000';
 import {
   parseCSV, rowsToItems, buildProducts, categories, filterProducts, sizeGroups, formatPrice, orderText, sizeHint,
-} from './catalog.js?v=20261218190000';
-import { call, ordersEnabled, stubCatalogRows } from './api.js?v=20261218190000';
-import { infoHtml } from './info.js?v=20261218190000';
-import { createAdmin } from './admin.js?v=20261218190000';
+} from './catalog.js?v=20261218210000';
+import { call, ordersEnabled, stubCatalogRows } from './api.js?v=20261218210000';
+import { infoHtml } from './info.js?v=20261218210000';
+import { createAdmin } from './admin.js?v=20261218210000';
 
 const tg = window.Telegram?.WebApp;
 const inTelegram = Boolean(tg?.initData);
@@ -29,7 +29,8 @@ let catalogLoaded = false; // главную можно перерисовать
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const img = name => /^https?:\/\//.test(name) ? name : `${CONFIG.imgBase}${name}?v=${CONFIG.version}`;
-const photo = p => p.photos[0] ? `<img src="${esc(img(p.photos[0]))}" alt="" loading="lazy">` : '';
+// Фото Dewu - горизонтальные, на белом: показываются целиком (fit), а не обрезаются под рамку.
+const photo = p => p.photos[0] ? `<img${p.fit ? ' class="fit"' : ''} src="${esc(img(p.photos[0]))}" alt="" loading="lazy">` : '';
 
 function loadCart() {
   try { return JSON.parse(localStorage.getItem('cart') || '[]'); } catch { return []; }
@@ -43,7 +44,7 @@ function findPick(entry) {
   const cut = entry.indexOf('|');
   const it = orderable.find(x => x.id === entry.slice(2, cut));
   if (cut < 0 || !it) return null;
-  const p = { key: entry, name: it.название, brand: it.бренд, photos: it.фото ? [it.фото] : [] };
+  const p = { key: entry, name: it.название, brand: it.бренд, photos: it.фото, fit: true };
   return { p, v: { id: entry, size: entry.slice(cut + 1), price: null, pick: it.id } };
 }
 function findVariant(id) {
@@ -124,7 +125,7 @@ const card = p => `<button class="card" data-act="product" data-key="${esc(p.key
     <div class="price">${formatPrice(p.minPrice)}</div></button>`;
 
 const pickCard = it => `<button class="card" data-act="pick-item" data-key="${esc(it.id)}">
-    <div class="ph">${it.фото ? `<img src="${esc(img(it.фото))}" alt="" loading="lazy">` : ''}</div>
+    <div class="ph">${photo({ photos: it.фото, fit: true })}</div>
     <div class="name">${esc(it.название)}</div>
     ${it.размеры.length ? `<div class="sizes">Размеры: ${it.размеры.map(esc).join(' / ')}</div>` : ''}
     <div class="price ask">Цена по запросу</div></button>`;
@@ -185,24 +186,30 @@ function viewList({ category }) {
   if (sheetOpen) setBottom(null); else cartBottom();
 }
 
+// Фото товара листаются пальцем, точки внизу показывают, какое открыто. fit - фото целиком (Dewu).
+const galleryHtml = (photos, fit = false) => `<div class="gallery${fit ? ' fit' : ''}" data-gallery>${photos.map(n => `<img src="${esc(img(n))}" alt="">`).join('')}</div>
+    ${photos.length > 1 ? `<div class="dots">${photos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`;
+function watchGallery() {
+  const gal = $app.querySelector('[data-gallery]');
+  gal?.addEventListener('scroll', () => {
+    const i = Math.round(gal.scrollLeft / gal.clientWidth);
+    $app.querySelectorAll('.dots i').forEach((d, j) => d.classList.toggle('on', i === j));
+  });
+}
+
 function viewProduct({ key }) {
   const p = products.find(x => x.key === key);
   if (!p) { $app.innerHTML = `${backLink()}<div class="state">Этого товара уже нет в наличии</div>`; setBottom(null); return; }
   if (p.variants.length === 1) selectedSize = p.variants[0].id;
   const v = p.variants.find(x => x.id === selectedSize);
   $app.innerHTML = `${backLink()}
-    <div class="gallery" data-gallery>${p.photos.map(n => `<img src="${esc(img(n))}" alt="">`).join('')}</div>
-    ${p.photos.length > 1 ? `<div class="dots">${p.photos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+    ${galleryHtml(p.photos)}
     <div class="brand">${esc(p.brand)}</div><div class="title">${esc(p.name)}</div>
     <div class="box"><div class="p">${formatPrice(v ? v.price : p.minPrice)}</div></div>
     <div class="box"><h3>Размер в наличии</h3><div class="sizes-row">
       ${p.variants.map(x => `<button class="sz ${x.id === selectedSize ? 'on' : ''}" data-act="pick" data-id="${esc(x.id)}">${esc(x.size)}${x.stock === 1 ? '<span class="left">1 шт</span>' : ''}</button>`).join('')}
     </div>${sizeHintHtml(p)}</div>`;
-  const gal = $app.querySelector('[data-gallery]');
-  gal?.addEventListener('scroll', () => {
-    const i = Math.round(gal.scrollLeft / gal.clientWidth);
-    $app.querySelectorAll('.dots i').forEach((d, j) => d.classList.toggle('on', i === j));
-  });
+  watchGallery();
   if (v && cart.includes(v.id)) setBottom('Уже в корзине - перейти', () => go({ v: 'cart' }));
   else if (v) setBottom(`Добавить в корзину · ${v.size}`, () => {
     cart.push(v.id); saveCart(); tg?.HapticFeedback?.notificationOccurred('success'); toast('Добавлено в корзину'); render();
@@ -216,7 +223,7 @@ function viewPickItem({ key }) {
   if (!it) { $app.innerHTML = `${backLink()}<div class="state">Эту вещь уже нельзя заказать</div>`; setBottom(null); return; }
   const size = (ownSize.trim() || selectedSize || '').trim();
   $app.innerHTML = `${backLink()}
-    <div class="gallery">${it.фото ? `<img src="${esc(img(it.фото))}" alt="">` : ''}</div>
+    ${galleryHtml(it.фото, true)}
     <div class="brand">${esc(it.бренд)}</div><div class="title">${esc(it.название)}</div>
     <div class="box"><div class="p">Цена по запросу</div>
       <div class="muted">Под заказ, 15–25 дней. Менеджер назовёт цену с доставкой до Махачкалы.</div></div>
@@ -225,6 +232,7 @@ function viewPickItem({ key }) {
         data-act="pick-size" data-val="${esc(sz)}">${esc(sz)}</button>`).join('')}</div>` : ''}
       <input class="field own-size" maxlength="20" data-act="own-size" value="${esc(ownSize)}"
         placeholder="${it.размеры.length ? 'Или ваш размер' : 'Ваш размер'}, например 42.5 или M"></div>`;
+  watchGallery();
   const entry = size ? pickEntry(it.id, size) : null;
   if (entry && cart.includes(entry)) setBottom('Уже в корзине - перейти', () => go({ v: 'cart' }));
   else if (entry) setBottom(`Добавить в корзину · ${size}`, () => {

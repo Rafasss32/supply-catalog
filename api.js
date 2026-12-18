@@ -1,8 +1,8 @@
 // Запросы к серверу заказов (Apps Script в таблице каталога).
 // POST text/plain - без предзапроса CORS; ответ { ok:true, data } или { ok:false, error }.
-import { CONFIG } from './config.js?v=20261218190000';
-import { initData } from './telegram.js?v=20261218190000';
-import { parseCSV } from './catalog.js?v=20261218190000';
+import { CONFIG } from './config.js?v=20261218210000';
+import { initData } from './telegram.js?v=20261218210000';
+import { parseCSV } from './catalog.js?v=20261218210000';
 
 // Заглушка для проверки в браузере: только на localhost и только с ?stub=1 (список заказов)
 // или ?stub=empty (заказов нет). На сайте магазина stubMode всегда null.
@@ -115,7 +115,7 @@ const stubFind = id => {
 const STUB_PICKS = [
   { брать: 'да', кто: 'Safar: да; Ислам: да', бренд: 'Nike', название: 'Nike Dunk Low Retro Panda', категория: 'обувь',
     продано: '12万+', 'Китай от ¥': '549', 'Китай до ¥': '699', 'наша цена от ₽': '13900', размеры: '40–45',
-    'ссылка Dewu': 'https://dw4.co/t/A/1aBcD', фото: 'post11-1.jpg', 'в бота': 'да' },
+    'ссылка Dewu': 'https://dw4.co/t/A/1aBcD', фото: 'https://cdn-img.thepoizon.ru/pro-img/origin-img/20250303/93a2ee7e681d4013b978ee4a67d9240d.jpg post11-2.jpg', 'в бота': 'да' },
   { брать: '', кто: 'Safar: ?', бренд: 'Stussy', название: 'Stussy 8 Ball Hoodie', категория: 'толстовки',
     продано: '3万+', 'Китай от ¥': '689', 'Китай до ¥': '689', 'наша цена от ₽': '16500', размеры: 'S–XL',
     'ссылка Dewu': 'https://dw4.co/t/A/2eFgH', фото: 'post16-1.jpg', 'в бота': '' },
@@ -193,7 +193,7 @@ async function stubCatalog() {
   if (!res.ok) throw new Error(`таблица ответила ${res.status}`);
   const [columns, ...rows] = parseCSV(await res.text());
   const order = stubMode === 'empty' ? [] : STUB_PICKS.filter(r => r['в бота'] === 'да').map((r, i) => ({
-    id: `pstub${i}`, бренд: r.бренд, название: r.название, категория: r.категория, фото: r.фото,
+    id: `pstub${i}`, бренд: r.бренд, название: r.название, категория: r.категория, фото: r.фото.split(/\s+/).filter(Boolean),
     размеры: i ? [] : ['40', '41', '42', '42.5', '43', '44'] }));
   return { columns: columns.map(c => c.trim().toLowerCase()), rows, order };
 }

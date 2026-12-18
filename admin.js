@@ -1,7 +1,7 @@
 // Админка: вход по `me`, «Заказы», «Карточка заказа», «Новый заказ», «Подбор» (только владелец).
 // Действия сервера - orders/README.md в репозитории SUPPLY. Ошибки сервера (по-английски) показываем по-русски.
-import { call, ordersEnabled, stubMode } from './api.js?v=20261218190000';
-import { initData } from './telegram.js?v=20261218190000';
+import { call, ordersEnabled, stubMode } from './api.js?v=20261218210000';
+import { initData } from './telegram.js?v=20261218210000';
 
 const STATUSES = ['Новая', 'Подтверждена', 'Оплачена', 'Выкуплена', 'В пути', 'В Махачкале', 'Выдана', 'Отменена'];
 const VOTES = [['да', 'Да'], ['нет', 'Нет'], ['?', 'Не знаю']];
@@ -310,7 +310,7 @@ export function createAdmin(app) {
 
   function pickCard(r, i, me, view) {
     const link = String(r['ссылка Dewu'] ?? '').trim();
-    const photoSrc = String(r.фото ?? '').trim();
+    const photoSrc = String(r.фото ?? '').trim().split(/\s+/)[0]; // в «фото» - ссылки через пробел, первая - главная
     const src = /^https?:\/\//.test(photoSrc) ? photoSrc : photoSrc ? `img/${photoSrc}` : '';
     const votes = String(r.кто ?? '').split(';').map(s => s.trim()).filter(Boolean);
     const mine = votes.map(v => v.split(':')).find(v => v[0].trim() === me)?.[1]?.trim();
