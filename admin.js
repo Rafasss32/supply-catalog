@@ -1,7 +1,7 @@
 // Админка: вход по `me`, «Заказы», «Карточка заказа», «Новый заказ», «Подбор» (только владелец).
 // Действия сервера - orders/README.md в репозитории SUPPLY. Ошибки сервера (по-английски) показываем по-русски.
-import { call, ordersEnabled, stubMode } from './api.js?v=20261211100000';
-import { initData } from './telegram.js?v=20261211100000';
+import { call, ordersEnabled, stubMode } from './api.js?v=20261218190000';
+import { initData } from './telegram.js?v=20261218190000';
 
 const STATUSES = ['Новая', 'Подтверждена', 'Оплачена', 'Выкуплена', 'В пути', 'В Махачкале', 'Выдана', 'Отменена'];
 const VOTES = [['да', 'Да'], ['нет', 'Нет'], ['?', 'Не знаю']];
@@ -171,7 +171,8 @@ export function createAdmin(app) {
       </dl>
       ${who ? '' : `<button class="main-btn take" data-act="adm-take" ${dis}>Беру</button>`}
       <div class="box"><h3>Вещи</h3><ul class="items">${items.map(it => `<li><span>${esc(it.название || it.id)}${it.размер
-        ? `, ${esc(it.размер)}` : ''}${it.id ? ` <span class="muted">· id ${esc(it.id)}</span>` : ''}</span><b>${money(it.цена)}</b></li>`).join('')}</ul></div>
+        ? `, ${esc(it.размер)}` : ''}${it.id ? ` <span class="muted">· id ${esc(it.id)}</span>` : ''}${it.ссылка
+          ? ` <button class="link-btn dewu" data-act="adm-dewu" data-url="${esc(it.ссылка)}">Dewu</button>` : ''}</span><b>${money(it.цена)}</b></li>`).join('')}</ul></div>
       <div class="box"><h3>Статус</h3>
         ${next.length ? `<div class="row wrap">${next.map(s => `<button class="btn ${s === 'Отменена' ? 'danger' : 'primary'}"
           data-act="adm-status-ask" data-val="${esc(s)}" ${dis}>${esc(s)}</button>`).join('')}</div>`
@@ -316,17 +317,20 @@ export function createAdmin(app) {
     const yuan = [r['Китай от ¥'], r['Китай до ¥']].filter(v => String(v ?? '').trim() !== '');
     const yuanText = yuan.length === 2 && String(yuan[0]) !== String(yuan[1]) ? `¥${yuan[0]}–${yuan[1]}` : yuan.length ? `¥${yuan[0]}` : '¥ -';
     const take = String(r.брать ?? '').trim() === 'да';
+    const inBot = String(r['в бота'] ?? '').trim().toLowerCase() === 'да';
     return `<div class="pick">
       <div class="ph">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ''}</div>
       <div class="pick-info">
         <div class="order-top"><b>${esc(pickTitle(r))}</b>
-          ${take ? '<span class="st ok">Берём</span>' : ''}</div>
+          ${take ? '<span class="st ok">Берём</span>' : ''}${inBot ? '<span class="st ok">В боте</span>' : ''}</div>
         <div class="pick-price"><b>${esc(yuanText)}</b>${r['наша цена от ₽'] ? `<span class="muted"> · наша от ${money(r['наша цена от ₽'])}</span>` : ''}</div>
         ${r.размеры ? `<div class="muted">Размеры: ${esc(r.размеры)}</div>` : ''}
         ${link ? `<button class="link-btn dewu" data-act="adm-dewu" data-url="${esc(link)}">Открыть на Dewu</button>` : '<div class="warn">Нет ссылки Dewu - голосовать нельзя</div>'}
         <div class="votes">${votes.length ? `Голоса: ${esc(votes.join('; '))}` : 'Голосов пока нет'}</div>
         <div class="seg vote">${VOTES.map(([v, label]) => `<button class="${mine === v ? 'on' : ''}" data-act="adm-vote" data-i="${i}"
           data-val="${esc(v)}" ${link && view.busy === undefined ? '' : 'disabled'}>${label}</button>`).join('')}</div>
+        <button class="btn bot-btn" data-act="adm-bot" data-i="${i}" ${link && view.busy === undefined ? '' : 'disabled'}>${inBot
+          ? 'Убрать из бота' : 'В бота: «Можно заказать»'}</button>
       </div></div>`;
   }
 
@@ -343,6 +347,23 @@ export function createAdmin(app) {
     view.busy = i; view.actionError = ''; render();
     try {
       view.rows[i] = await call('admin.pick.vote', { pickId: view.rows[i]['ссылка Dewu'], value });
+    } catch (err) {
+      console.error(err);
+      view.actionError = ruError(err);
+    } finally {
+      view.busy = undefined;
+      if (top() === view) render();
+    }
+  }
+
+  // «в бота»: вещь видна покупателям в «Можно заказать» (лист «Закупка», колонка «в бота»).
+  async function toBot(view, i) {
+    if (view.busy !== undefined) return;
+    const on = String(view.rows[i]['в бота'] ?? '').trim().toLowerCase() !== 'да';
+    view.busy = i; view.actionError = ''; render();
+    try {
+      view.rows[i] = await call('admin.pick.bot', { pickId: view.rows[i]['ссылка Dewu'], value: on });
+      toast(on ? 'Вещь в «Можно заказать»' : 'Вещь убрана из бота');
     } catch (err) {
       console.error(err);
       view.actionError = ruError(err);
@@ -393,6 +414,7 @@ export function createAdmin(app) {
     }
     else if (a === 'adm-item-del') { view.items.splice(Number(el.dataset.i), 1); render(); }
     else if (a === 'adm-vote') vote(view, Number(el.dataset.i), el.dataset.val);
+    else if (a === 'adm-bot') toBot(view, Number(el.dataset.i));
     else if (a === 'adm-dewu') app.openLink(el.dataset.url);
     else return false;
     return true;

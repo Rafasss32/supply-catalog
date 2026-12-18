@@ -143,9 +143,9 @@ export function formatPrice(n) {
 
 // Простой текст одной строкой, без спецсимволов (тире, ₽, неразрывных пробелов): прежний
 // многострочный текст с ними при вставке в ЛС канала Telegram требовал Премиум.
-// cartLines: [{ name, size, price }]
+// cartLines: [{ name, size, price }]; price null - вещь под заказ, цена по запросу.
 export function orderText(cartLines) {
-  const items = cartLines.map(l => `${l.name}, размер ${l.size}, ${Math.round(l.price)} руб.`);
-  const total = cartLines.reduce((s, l) => s + l.price, 0);
-  return `Заказ: ${items.join('; ')} Итого ${Math.round(total)} руб.`;
+  const items = cartLines.map(l => `${l.name}, размер ${l.size}, ${l.price === null ? 'под заказ, цена по запросу' : `${Math.round(l.price)} руб.`}`);
+  const total = cartLines.reduce((s, l) => s + (l.price ?? 0), 0);
+  return `Заказ: ${items.join('; ')}${total ? ` Итого за наличие ${Math.round(total)} руб.` : ''}`;
 }

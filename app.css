@@ -263,3 +263,10 @@ select.field { appearance: auto; }
 .seg.vote { margin-top: 4px; background: var(--bg); }
 .seg.vote button { height: 32px; font-size: 13px; }
 .seg.vote button.on { background: var(--accent); color: #fff; }
+
+/* «Можно заказать»: цена по запросу, подпись раздела, свой размер, кнопка «В бота» в «Подборе» */
+.card .price.ask, .cart-item .pr.ask { font-size: 13px; font-weight: 600; color: var(--hint); }
+.head + .sub { margin: -6px 0 10px; font-size: 13px; color: var(--hint); }
+.box .sizes-row + .own-size { margin-top: 10px; }
+.box .p + .muted { margin-top: 4px; font-size: 13px; }
+.pick .bot-btn { width: 100%; margin-top: 8px; }

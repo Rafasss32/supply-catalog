@@ -1,7 +1,8 @@
 // Запросы к серверу заказов (Apps Script в таблице каталога).
 // POST text/plain - без предзапроса CORS; ответ { ok:true, data } или { ok:false, error }.
-import { CONFIG } from './config.js?v=20261211100000';
-import { initData } from './telegram.js?v=20261211100000';
+import { CONFIG } from './config.js?v=20261218190000';
+import { initData } from './telegram.js?v=20261218190000';
+import { parseCSV } from './catalog.js?v=20261218190000';
 
 // Заглушка для проверки в браузере: только на localhost и только с ?stub=1 (список заказов)
 // или ?stub=empty (заказов нет). На сайте магазина stubMode всегда null.
@@ -43,9 +44,11 @@ async function stubCall(action, params) {
   // ?fail=<действие> - это действие отвечает ошибкой сервера (для экрана ошибки).
   if (STUB_PARAMS.get('fail') === action) throw new Error('script lock is busy for 10000 ms, try again');
   if (action === 'orders.mine') return stubMode === 'empty' ? [] : STUB_ORDERS;
+  if (action === 'catalog') return stubCatalog();
   if (action === 'order.create') {
     if (!params.items?.length) throw new Error('Пустая заявка');
-    return { номер: 13, дата: new Date().toISOString(), тип: 'склад', статус: 'Новая', вещи: params.items };
+    const kind = params.items[0].pick ? 'заказ' : 'склад';
+    return { номер: kind === 'заказ' ? 14 : 13, дата: new Date().toISOString(), тип: kind, статус: 'Новая', вещи: params.items };
   }
   if (action === 'me') return { role: STUB_ROLE, name: STUB_ROLE ? 'Safar' : null };
   if (action.startsWith('admin.')) {
@@ -112,10 +115,10 @@ const stubFind = id => {
 const STUB_PICKS = [
   { брать: 'да', кто: 'Safar: да; Ислам: да', бренд: 'Nike', название: 'Nike Dunk Low Retro Panda', категория: 'обувь',
     продано: '12万+', 'Китай от ¥': '549', 'Китай до ¥': '699', 'наша цена от ₽': '13900', размеры: '40–45',
-    'ссылка Dewu': 'https://dw4.co/t/A/1aBcD', фото: 'post11-1.jpg' },
+    'ссылка Dewu': 'https://dw4.co/t/A/1aBcD', фото: 'post11-1.jpg', 'в бота': 'да' },
   { брать: '', кто: 'Safar: ?', бренд: 'Stussy', название: 'Stussy 8 Ball Hoodie', категория: 'толстовки',
     продано: '3万+', 'Китай от ¥': '689', 'Китай до ¥': '689', 'наша цена от ₽': '16500', размеры: 'S–XL',
-    'ссылка Dewu': 'https://dw4.co/t/A/2eFgH', фото: 'post16-1.jpg' },
+    'ссылка Dewu': 'https://dw4.co/t/A/2eFgH', фото: 'post16-1.jpg', 'в бота': '' },
   { брать: '', кто: '', бренд: 'Carhartt WIP', название: 'Carhartt WIP Script Tee', категория: 'футболки',
     продано: '8000+', 'Китай от ¥': '259', 'Китай до ¥': '299', 'наша цена от ₽': '7400', размеры: 'M–XXL',
     'ссылка Dewu': 'https://dw4.co/t/A/3iJkL', фото: 'post18-1.jpg' },
@@ -164,6 +167,12 @@ function stubAdmin(action, params) {
     return stubOut(o);
   }
   if (action === 'admin.picks') return stubMode === 'empty' ? [] : STUB_PICKS;
+  if (action === 'admin.pick.bot') {
+    const row = STUB_PICKS.find(r => r['ссылка Dewu'] === params.pickId);
+    if (!row) throw new Error(`no pick with ссылка Dewu ${params.pickId}`);
+    row['в бота'] = params.value ? 'да' : '';
+    return row;
+  }
   if (action === 'admin.pick.vote') {
     const row = STUB_PICKS.find(r => r['ссылка Dewu'] === params.pickId);
     if (!row) throw new Error(`no pick with ссылка Dewu ${params.pickId}`);
@@ -175,6 +184,18 @@ function stubAdmin(action, params) {
     return row;
   }
   throw new Error(`Заглушка не знает действие ${action}`);
+}
+
+// Каталог заглушки: строки - из открытой ссылки на таблицу (только для проверки на localhost),
+// «Можно заказать» - вещи STUB_PICKS с «в бота» = да, как их отдаёт скрипт (без юаней и ссылок).
+async function stubCatalog() {
+  const res = await fetch(CONFIG.sheetCsvUrl, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`таблица ответила ${res.status}`);
+  const [columns, ...rows] = parseCSV(await res.text());
+  const order = stubMode === 'empty' ? [] : STUB_PICKS.filter(r => r['в бота'] === 'да').map((r, i) => ({
+    id: `pstub${i}`, бренд: r.бренд, название: r.название, категория: r.категория, фото: r.фото,
+    размеры: i ? [] : ['40', '41', '42', '42.5', '43', '44'] }));
+  return { columns: columns.map(c => c.trim().toLowerCase()), rows, order };
 }
 
 // Каталог в заглушке: если в таблице ещё нет колонки «хит», отмечает хитами первые три товара.
