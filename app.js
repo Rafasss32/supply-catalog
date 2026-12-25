@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js?v=20261219000000';
+import { CONFIG } from './config.js?v=20261225100000';
 import {
   parseCSV, rowsToItems, buildProducts, categories, filterProducts, sizeGroups, formatPrice, orderText, sizeHint,
-} from './catalog.js?v=20261219000000';
-import { call, ordersEnabled, stubCatalogRows } from './api.js?v=20261219000000';
-import { infoHtml } from './info.js?v=20261219000000';
-import { createAdmin } from './admin.js?v=20261219000000';
-import { frameAll, framed } from './frame.js?v=20261219000000';
+} from './catalog.js?v=20261225100000';
+import { call, ordersEnabled, stubCatalogRows } from './api.js?v=20261225100000';
+import { infoHtml } from './info.js?v=20261225100000';
+import { createAdmin } from './admin.js?v=20261225100000';
+import { frameAll, framed } from './frame.js?v=20261225100000';
 
 const tg = window.Telegram?.WebApp;
 const inTelegram = Boolean(tg?.initData);
@@ -162,7 +162,7 @@ function viewHome() {
     </div>
     ${orderable.length ? `<div class="head"><b>Можно заказать</b></div>
       <div class="sub">Привезём под заказ за 15–25 дней, цену назовёт менеджер</div>
-      <div class="tiles"><button class="tile all cat" data-act="picks">${TRUCK_ICON}
+      <div class="tiles"><button class="tile all cat wide" data-act="picks">${TRUCK_ICON}
         <span class="cnt">${orderable.length}</span><span class="lbl">Под заказ</span></button></div>` : ''}
     ${hits.length ? `<div class="head"><b>Популярное</b></div><div class="grid">${hits.map(card).join('')}</div>` : ''}`;
   cartBottom();

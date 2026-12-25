@@ -42,6 +42,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tile.all { background: var(--secondary-bg); color: var(--accent); font-weight: 800; font-size: 26px;
   padding-bottom: 28px; }
 .tile.cat { font-size: 21px; }
+.tile.wide { grid-column: 1 / -1; }  /* «Под заказ» - одна плитка на весь ряд */
 .tile.cat svg { width: 60px; height: 60px; }
 .tile .lbl { position: absolute; left: 10px; bottom: 10px; background: #fff; color: #1d2127; border-radius: 8px;
   padding: 4px 8px; font-size: 13px; font-weight: 600; }
